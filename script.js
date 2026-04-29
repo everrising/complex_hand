@@ -153,9 +153,16 @@ class CookingGame {
     addToCart(itemElement) {
         const itemId = itemElement.dataset.itemId;
         const isRequired = itemElement.dataset.isRequired === 'true';
+        const itemName = itemElement.querySelector('.item-name').textContent;
         
         if (this.purchasedItems.includes(itemId)) {
             this.showError('这个物品已经在购物篮里了！');
+            return;
+        }
+        
+        // 如果是非必需食材，显示错误提示
+        if (!isRequired) {
+            this.showError('❌ 选错了！"' + itemName + '"不是今天需要的食材！请重新选择。');
             return;
         }
         
@@ -169,21 +176,71 @@ class CookingGame {
         const cartItems = document.getElementById('cart-items');
         const cartItem = document.createElement('div');
         cartItem.className = 'cart-item';
+        cartItem.dataset.itemId = itemId;
         cartItem.innerHTML = itemElement.innerHTML;
+        cartItem.title = '点击可移除此物品';
+        cartItem.style.cursor = 'pointer';
+        
+        // 添加点击删除事件
+        cartItem.addEventListener('click', () => {
+            this.removeFromCart(itemId, cartItem, itemElement.innerHTML);
+        });
+        
         cartItems.appendChild(cartItem);
         
         // 更新进度
         this.updateShoppingProgress();
         
         // 显示成功提示
-        if (isRequired) {
-            this.showSuccess('已将 ' + itemElement.querySelector('.item-name').textContent + ' 放入购物篮！');
-        } else {
-            this.showSuccess('已放入购物篮，但这不是今天需要的食材哦~');
-        }
+        this.showSuccess('✅ 已将 ' + itemName + ' 放入购物篮！（点击购物篮中的物品可移除）');
         
         // 检查是否可以结账
         this.updateCheckoutButton();
+    }
+    
+    removeFromCart(itemId, cartItem, itemHtml) {
+        // 从已购列表移除
+        const index = this.purchasedItems.indexOf(itemId);
+        if (index > -1) {
+            this.purchasedItems.splice(index, 1);
+        }
+        
+        // 从购物篮UI移除
+        cartItem.remove();
+        
+        // 重新添加到货架
+        const shelves = document.getElementById('shelves');
+        const itemElement = document.createElement('div');
+        itemElement.className = 'item draggable';
+        itemElement.draggable = true;
+        itemElement.dataset.itemId = itemId;
+        
+        // 判断是否是必需食材
+        const isRequired = this.requiredIngredients.includes(itemId);
+        itemElement.dataset.isRequired = isRequired;
+        itemElement.innerHTML = itemHtml;
+        
+        // 重新添加拖拽事件
+        itemElement.addEventListener('dragstart', (e) => {
+            e.target.classList.add('dragging');
+            e.dataTransfer.setData('text/plain', itemId);
+        });
+        
+        itemElement.addEventListener('dragend', (e) => {
+            e.target.classList.remove('dragging');
+        });
+        
+        shelves.appendChild(itemElement);
+        
+        // 更新进度
+        this.updateShoppingProgress();
+        
+        // 更新结账按钮状态
+        this.updateCheckoutButton();
+        
+        // 显示提示
+        const itemName = itemElement.querySelector('.item-name').textContent;
+        this.showSuccess('🔄 已将 ' + itemName + ' 放回货架，可以重新选择了！');
     }
     
     updateShoppingProgress() {

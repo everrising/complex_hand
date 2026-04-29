@@ -201,6 +201,12 @@ body {
     margin-bottom: 15px;
 }
 
+.cart-hint {
+    font-size: 0.8rem;
+    color: #718096;
+    font-weight: normal;
+}
+
 .cart-items {
     width: 100%;
     display: flex;
@@ -219,6 +225,29 @@ body {
     justify-content: center;
     align-items: center;
     animation: bounceIn 0.5s ease;
+    transition: all 0.3s ease;
+    position: relative;
+}
+
+.cart-item:hover {
+    background: #fee2e2;
+    transform: scale(1.1);
+    box-shadow: 0 4px 15px rgba(239, 68, 68, 0.3);
+}
+
+.cart-item:hover::after {
+    content: '点击移除';
+    position: absolute;
+    bottom: -25px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #ef4444;
+    color: white;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 0.7rem;
+    white-space: nowrap;
+    z-index: 10;
 }
 
 @keyframes bounceIn {
