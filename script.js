@@ -154,15 +154,16 @@ class CookingGame {
         const itemId = itemElement.dataset.itemId;
         const isRequired = itemElement.dataset.isRequired === 'true';
         const itemName = itemElement.querySelector('.item-name').textContent;
+        const itemHtml = itemElement.innerHTML;
         
         if (this.purchasedItems.includes(itemId)) {
-            this.showError('这个物品已经在购物篮里了！');
+            this.showError('⚠️ 这个物品已经在购物篮里了！');
             return;
         }
         
         // 如果是非必需食材，显示错误提示
         if (!isRequired) {
-            this.showError('❌ 选错了！"' + itemName + '"不是今天需要的食材！请重新选择。');
+            this.showError('❌ 选错了！"' + itemName + '"不是今天需要的食材！\n今天需要购买：西红柿、鸡蛋、生菜');
             return;
         }
         
@@ -172,18 +173,25 @@ class CookingGame {
         // 从货架移除
         itemElement.remove();
         
-        // 显示在购物篮中
+        // 显示在购物篮中（带删除按钮）
         const cartItems = document.getElementById('cart-items');
         const cartItem = document.createElement('div');
         cartItem.className = 'cart-item';
         cartItem.dataset.itemId = itemId;
-        cartItem.innerHTML = itemElement.innerHTML;
-        cartItem.title = '点击可移除此物品';
-        cartItem.style.cursor = 'pointer';
         
-        // 添加点击删除事件
-        cartItem.addEventListener('click', () => {
-            this.removeFromCart(itemId, cartItem, itemElement.innerHTML);
+        // 创建带删除按钮的结构
+        cartItem.innerHTML = `
+            <div class="cart-item-content">
+                ${itemHtml}
+            </div>
+            <button class="remove-btn" title="点击移除" data-item-id="${itemId}">✕</button>
+        `;
+        
+        // 添加删除按钮事件
+        const removeBtn = cartItem.querySelector('.remove-btn');
+        removeBtn.addEventListener('click', (e) => {
+            e.stopPropagation(); // 阻止冒泡
+            this.removeFromCart(itemId, cartItem, itemHtml);
         });
         
         cartItems.appendChild(cartItem);
@@ -192,7 +200,7 @@ class CookingGame {
         this.updateShoppingProgress();
         
         // 显示成功提示
-        this.showSuccess('✅ 已将 ' + itemName + ' 放入购物篮！（点击购物篮中的物品可移除）');
+        this.showSuccess('✅ 已将 ' + itemName + ' 放入购物篮！\n💡 点击物品旁的 ✕ 按钮可移除');
         
         // 检查是否可以结账
         this.updateCheckoutButton();
