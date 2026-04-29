@@ -423,6 +423,7 @@ class CookingGame {
         this.currentStep = 1;
         this.completedSteps = [];
         this.operationHistory = [];
+        this.stirFryOrder = [];
         
         this.updateRecipePanel();
         
@@ -499,7 +500,7 @@ class CookingGame {
                     <div class="step-number">4</div>
                     <div class="step-content">
                         <p class="step-title">炒菜</p>
-                        <p class="step-description">将切好的西红柿、生菜和打好的鸡蛋依次放入锅中炒熟</p>
+                        <p class="step-description">按顺序放入锅中炒熟：<strong>西红柿 → 生菜 → 鸡蛋</strong></p>
                     </div>
                 </div>
             `;
@@ -648,9 +649,28 @@ class CookingGame {
             case 4:
                 if (tool === 'stove') {
                     if (ingredient.state === 'cut' || ingredient.state === 'beaten') {
-                        action = '炒';
-                        newState = 'cooked';
-                        success = true;
+                        const correctOrder = ['tomato', 'lettuce', 'egg'];
+                        const nextExpectedIngredient = correctOrder[this.stirFryOrder.length];
+                        
+                        if (ingredientId === nextExpectedIngredient) {
+                            action = '炒';
+                            newState = 'cooked';
+                            success = true;
+                            this.stirFryOrder.push(ingredientId);
+                        } else {
+                            const nextIngredientNames = {
+                                'tomato': '西红柿',
+                                'lettuce': '生菜',
+                                'egg': '鸡蛋'
+                            };
+                            const nextName = nextIngredientNames[nextExpectedIngredient];
+                            
+                            this.showErrorWithHint(
+                                `炒菜顺序错误！现在不应该炒${ingredient.name}。`,
+                                `当前步骤：炒菜 → 正确顺序是【西红柿 → 生菜 → 鸡蛋】，现在应该先炒【${nextName}】`
+                            );
+                            this.subtractScore(5, '炒菜顺序错误');
+                        }
                     } else {
                         this.showErrorWithHint(
                             '这个食材还没有准备好炒制！',
@@ -959,6 +979,7 @@ class CookingGame {
             potLabel.textContent = finalDish.name;
         }
         
+        emptyPlate.style.display = 'flex';
         emptyPlate.innerHTML = `
             <div class="plate-icon">🍽️</div>
             <div class="plate-label">空盘子</div>
@@ -1215,6 +1236,7 @@ class CookingGame {
         this.correctActions = 0;
         this.wrongActions = 0;
         this.operationHistory = [];
+        this.stirFryOrder = [];
         
         document.getElementById('score').textContent = this.score;
         
