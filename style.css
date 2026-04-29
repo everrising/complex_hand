@@ -201,6 +201,12 @@ body {
     margin-bottom: 15px;
 }
 
+.cart-hint {
+    font-size: 0.8rem;
+    color: #718096;
+    font-weight: normal;
+}
+
 .cart-items {
     width: 100%;
     display: flex;
@@ -210,8 +216,8 @@ body {
 }
 
 .cart-item {
-    width: 60px;
-    height: 60px;
+    width: 70px;
+    min-height: 70px;
     background: #f1f5f9;
     border-radius: 10px;
     display: flex;
@@ -219,6 +225,62 @@ body {
     justify-content: center;
     align-items: center;
     animation: bounceIn 0.5s ease;
+    transition: all 0.3s ease;
+    position: relative;
+    padding: 5px;
+}
+
+.cart-item:hover {
+    background: #fef3c7;
+    transform: scale(1.05);
+    box-shadow: 0 4px 15px rgba(245, 158, 11, 0.3);
+}
+
+.cart-item-content {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.cart-item-content .item-icon {
+    font-size: 1.5rem;
+    margin-bottom: 2px;
+}
+
+.cart-item-content .item-name {
+    font-size: 0.7rem;
+    text-align: center;
+}
+
+.remove-btn {
+    position: absolute;
+    top: -8px;
+    right: -8px;
+    width: 24px;
+    height: 24px;
+    background: #ef4444;
+    color: white;
+    border: 2px solid white;
+    border-radius: 50%;
+    font-size: 14px;
+    font-weight: bold;
+    cursor: pointer;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    transition: all 0.2s ease;
+    z-index: 20;
+    box-shadow: 0 2px 8px rgba(239, 68, 68, 0.4);
+}
+
+.remove-btn:hover {
+    background: #dc2626;
+    transform: scale(1.2) rotate(90deg);
+    box-shadow: 0 4px 12px rgba(239, 68, 68, 0.6);
+}
+
+.remove-btn:active {
+    transform: scale(0.9);
 }
 
 @keyframes bounceIn {
