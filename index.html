@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>做饭小游戏</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="game-container">
+        <!-- 开始界面 -->
+        <div id="start-screen" class="screen active">
+            <h1>🍳 做饭小游戏 🍳</h1>
+            <p>欢迎来到烹饪世界！</p>
+            <p>让我们一起体验从买菜到做饭的全过程吧！</p>
+            <button id="start-btn" class="btn">开始游戏</button>
+        </div>
+
+        <!-- 超市场景 -->
+        <div id="supermarket-screen" class="screen">
+            <h2>🛒 超市购物</h2>
+            <div class="task-info">
+                <p>任务：请为今天的午餐购买食材</p>
+                <p id="shopping-list">需要购买：<span class="highlight">西红柿</span>、<span class="highlight">鸡蛋</span>、<span class="highlight">生菜</span></p>
+            </div>
+            
+            <div class="supermarket-layout">
+                <div class="shelves" id="shelves">
+                    <!-- 货架上的物品会通过JS动态生成 -->
+                </div>
+                
+                <div class="cart-area">
+                    <div id="cart" class="cart">
+                        <div class="cart-icon">🛒</div>
+                        <div class="cart-label">购物篮</div>
+                        <div id="cart-items" class="cart-items"></div>
+                    </div>
+                    <button id="checkout-btn" class="btn checkout-btn" disabled>去结账</button>
+                </div>
+            </div>
+            
+            <div class="progress-bar">
+                <span>已购买：<span id="purchased-count">0</span>/3</span>
+            </div>
+        </div>
+
+        <!-- 厨房场景 -->
+        <div id="kitchen-screen" class="screen">
+            <h2>🍳 厨房烹饪</h2>
+            
+            <div class="recipe-panel">
+                <h3>📋 今日菜谱：西红柿炒鸡蛋</h3>
+                <div class="recipe-steps">
+                    <div class="step" id="step-1" data-step="1">
+                        <div class="step-number">1</div>
+                        <div class="step-content">
+                            <p class="step-title">准备食材</p>
+                            <p class="step-description">将西红柿和生菜清洗干净</p>
+                        </div>
+                    </div>
+                    <div class="step" id="step-2" data-step="2">
+                        <div class="step-number">2</div>
+                        <div class="step-content">
+                            <p class="step-title">切菜</p>
+                            <p class="step-description">将西红柿切成小块</p>
+                        </div>
+                    </div>
+                    <div class="step" id="step-3" data-step="3">
+                        <div class="step-number">3</div>
+                        <div class="step-content">
+                            <p class="step-title">打鸡蛋</p>
+                            <p class="step-description">将鸡蛋打入碗中并搅拌均匀</p>
+                        </div>
+                    </div>
+                    <div class="step" id="step-4" data-step="4">
+                        <div class="step-number">4</div>
+                        <div class="step-content">
+                            <p class="step-title">炒菜</p>
+                            <p class="step-description">先炒鸡蛋，再炒西红柿，最后混合翻炒</p>
+                        </div>
+                    </div>
+                    <div class="step" id="step-5" data-step="5">
+                        <div class="step-number">5</div>
+                        <div class="step-content">
+                            <p class="step-title">出锅装盘</p>
+                            <p class="step-description">将炒好的菜盛入盘中，端上餐桌</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="kitchen-layout">
+                <div class="ingredients-area">
+                    <h3>🥗 食材区</h3>
+                    <div id="ingredients" class="ingredients">
+                        <!-- 食材会通过JS动态生成 -->
+                    </div>
+                </div>
+                
+                <div class="tools-area">
+                    <h3>🔧 厨房工具</h3>
+                    <div class="tools">
+                        <div id="tool-sink" class="tool" data-tool="sink">
+                            <div class="tool-icon">🚰</div>
+                            <div class="tool-name">洗菜池</div>
+                        </div>
+                        <div id="tool-cutting-board" class="tool" data-tool="cutting_board">
+                            <div class="tool-icon">🪵</div>
+                            <div class="tool-name">砧板+刀</div>
+                        </div>
+                        <div id="tool-bowl" class="tool" data-tool="bowl">
+                            <div class="tool-icon">🥣</div>
+                            <div class="tool-name">碗</div>
+                        </div>
+                        <div id="tool-stove" class="tool" data-tool="stove">
+                            <div class="tool-icon">🔥</div>
+                            <div class="tool-name">炉灶+锅</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="work-area">
+                    <h3>⚡ 操作台</h3>
+                    <div id="workspace" class="workspace">
+                        <div class="workspace-placeholder">拖动物品到此处进行操作</div>
+                    </div>
+                    <div id="animation-area" class="animation-area"></div>
+                </div>
+            </div>
+            
+            <div class="progress-bar">
+                <span>烹饪进度：<span id="cooking-progress">0</span>/5</span>
+            </div>
+        </div>
+
+        <!-- 装盘场景 -->
+        <div id="serving-screen" class="screen">
+            <h2>🍽️ 装盘上桌</h2>
+            
+            <div class="serving-layout">
+                <div class="cooked-dish-area">
+                    <h3>🍳 炒好的菜</h3>
+                    <div id="cooked-pot" class="pot draggable" draggable="true" data-item="cooked_dish">
+                        <div class="pot-icon">🍳</div>
+                        <div class="pot-label">西红柿炒鸡蛋</div>
+                    </div>
+                </div>
+                
+                <div class="dish-area">
+                    <h3>🥘 盘子</h3>
+                    <div id="empty-plate" class="plate droppable" data-target="plate">
+                        <div class="plate-icon">🍽️</div>
+                        <div class="plate-label">空盘子</div>
+                    </div>
+                </div>
+                
+                <div class="table-area">
+                    <h3>🪑 餐桌</h3>
+                    <div id="dining-table" class="table droppable" data-target="table">
+                        <div class="table-icon">🪑</div>
+                        <div class="table-label">餐桌</div>
+                        <div id="served-dishes" class="served-dishes"></div>
+                    </div>
+                </div>
+            </div>
+            
+            <button id="serve-btn" class="btn serve-btn" disabled>完成上菜</button>
+        </div>
+
+        <!-- 完成界面 -->
+        <div id="finish-screen" class="screen">
+            <h1>🎉 恭喜完成！🎉</h1>
+            <div class="dish-presentation">
+                <div class="final-dish">
+                    <div class="dish-icon">🍳</div>
+                    <div class="dish-name">西红柿炒鸡蛋</div>
+                </div>
+            </div>
+            <p>你成功完成了今天的午餐！</p>
+            <p>感谢体验做饭小游戏！</p>
+            <button id="restart-btn" class="btn">再玩一次</button>
+        </div>
+
+        <!-- 错误提示 -->
+        <div id="error-toast" class="error-toast">
+            <div class="error-icon">❌</div>
+            <div class="error-message">操作错误，请重试！</div>
+        </div>
+
+        <!-- 成功提示 -->
+        <div id="success-toast" class="success-toast">
+            <div class="success-icon">✅</div>
+            <div class="success-message">操作成功！</div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
