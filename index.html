@@ -8,11 +8,35 @@
 </head>
 <body>
     <div class="game-container">
+        <!-- 分数显示 -->
+        <div id="score-display" class="score-display">
+            <span>得分：<span id="score">0</span></span>
+            <span class="score-change" id="score-change"></span>
+        </div>
+
         <!-- 开始界面 -->
         <div id="start-screen" class="screen active">
             <h1>🍳 做饭小游戏 🍳</h1>
             <p>欢迎来到烹饪世界！</p>
             <p>让我们一起体验从买菜到做饭的全过程吧！</p>
+            
+            <!-- 游戏模式选择 -->
+            <div class="mode-selection">
+                <h3>🎮 选择游戏模式</h3>
+                <div class="mode-options">
+                    <div class="mode-option selected" data-mode="normal">
+                        <div class="mode-icon">📖</div>
+                        <div class="mode-name">经典模式</div>
+                        <div class="mode-description">按照菜谱顺序操作，做出固定菜品</div>
+                    </div>
+                    <div class="mode-option" data-mode="creative">
+                        <div class="mode-icon">🎨</div>
+                        <div class="mode-name">创意模式</div>
+                        <div class="mode-description">自由发挥，不同操作顺序做出不同菜品</div>
+                    </div>
+                </div>
+            </div>
+            
             <button id="start-btn" class="btn">开始游戏</button>
         </div>
 
@@ -170,15 +194,39 @@
         <!-- 完成界面 -->
         <div id="finish-screen" class="screen">
             <h1>🎉 恭喜完成！🎉</h1>
+            
+            <!-- 最终评分展示 -->
+            <div class="final-score">
+                <h2>🏆 最终得分</h2>
+                <div class="score-circle" id="final-score-circle">
+                    <span id="final-score-value">100</span>
+                    <span class="score-max">/100</span>
+                </div>
+                <div class="score-rating" id="score-rating">⭐⭐⭐ 优秀！</div>
+            </div>
+            
+            <!-- 菜品展示 -->
             <div class="dish-presentation">
                 <div class="final-dish">
-                    <div class="dish-icon">🍳</div>
-                    <div class="dish-name">西红柿炒鸡蛋</div>
+                    <div class="dish-icon" id="final-dish-icon">🍳</div>
+                    <div class="dish-name" id="final-dish-name">西红柿炒鸡蛋</div>
                 </div>
             </div>
-            <p>你成功完成了今天的午餐！</p>
-            <p>感谢体验做饭小游戏！</p>
+            
+            <!-- 游戏总结 -->
+            <div class="game-summary" id="game-summary">
+                <p>你成功完成了今天的午餐！</p>
+                <p>感谢体验做饭小游戏！</p>
+            </div>
+            
             <button id="restart-btn" class="btn">再玩一次</button>
+        </div>
+
+        <!-- 顶部错误提示栏 -->
+        <div id="top-error-bar" class="top-error-bar">
+            <div class="error-header">⚠️ 操作错误！</div>
+            <div class="error-details" id="error-details"></div>
+            <div class="correct-action" id="correct-action"></div>
         </div>
 
         <!-- 错误提示 -->
