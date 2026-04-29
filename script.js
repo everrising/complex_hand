@@ -423,12 +423,89 @@ class CookingGame {
         this.currentStep = 1;
         this.completedSteps = [];
         this.operationHistory = [];
-        this.updateRecipeSteps();
+        
+        this.updateRecipePanel();
         
         this.selectedTool = null;
         document.querySelectorAll('.tool').forEach(tool => {
             tool.classList.remove('selected');
         });
+    }
+    
+    updateRecipePanel() {
+        const recipePanel = document.querySelector('.recipe-panel h3');
+        const recipeSteps = document.querySelector('.recipe-steps');
+        
+        if (this.gameMode === 'creative') {
+            recipePanel.innerHTML = '🎨 创意模式 - 自由发挥';
+            
+            recipeSteps.innerHTML = `
+                <div class="creative-hint">
+                    <div class="hint-title">💡 操作提示</div>
+                    <div class="hint-item">1. 首先用<strong>洗菜池</strong>清洗所有食材</div>
+                    <div class="hint-item">2. 然后自由选择操作顺序，不同顺序做出不同菜品！</div>
+                    <div class="hint-item">3. 最后用<strong>炉灶</strong>炒熟所有食材</div>
+                </div>
+                <div class="possible-dishes">
+                    <div class="hint-title">🍽️ 可能的菜品</div>
+                    <div class="dish-option">
+                        <span class="dish-icon">🍳</span>
+                        <span class="dish-name">西红柿炒鸡蛋</span>
+                        <span class="dish-hint">（切菜→打鸡蛋）</span>
+                    </div>
+                    <div class="dish-option">
+                        <span class="dish-icon">🥞</span>
+                        <span class="dish-name">蛋包饭</span>
+                        <span class="dish-hint">（打鸡蛋→切菜）</span>
+                    </div>
+                    <div class="dish-option">
+                        <span class="dish-icon">🍳</span>
+                        <span class="dish-name">煎鸡蛋</span>
+                        <span class="dish-hint">（只打鸡蛋）</span>
+                    </div>
+                    <div class="dish-option">
+                        <span class="dish-icon">🥗</span>
+                        <span class="dish-name">蔬菜沙拉</span>
+                        <span class="dish-hint">（只切蔬菜）</span>
+                    </div>
+                </div>
+            `;
+        } else {
+            recipePanel.innerHTML = '📋 今日菜谱：西红柿炒鸡蛋';
+            
+            recipeSteps.innerHTML = `
+                <div class="step" id="step-1" data-step="1">
+                    <div class="step-number">1</div>
+                    <div class="step-content">
+                        <p class="step-title">准备食材</p>
+                        <p class="step-description">将所有食材（西红柿、鸡蛋、生菜）清洗干净</p>
+                    </div>
+                </div>
+                <div class="step" id="step-2" data-step="2">
+                    <div class="step-number">2</div>
+                    <div class="step-content">
+                        <p class="step-title">切菜</p>
+                        <p class="step-description">将西红柿和生菜切成小块（鸡蛋不需要切）</p>
+                    </div>
+                </div>
+                <div class="step" id="step-3" data-step="3">
+                    <div class="step-number">3</div>
+                    <div class="step-content">
+                        <p class="step-title">打鸡蛋</p>
+                        <p class="step-description">将鸡蛋打入碗中并搅拌均匀</p>
+                    </div>
+                </div>
+                <div class="step" id="step-4" data-step="4">
+                    <div class="step-number">4</div>
+                    <div class="step-content">
+                        <p class="step-title">炒菜</p>
+                        <p class="step-description">将切好的西红柿、生菜和打好的鸡蛋依次放入锅中炒熟</p>
+                    </div>
+                </div>
+            `;
+            
+            this.updateRecipeSteps();
+        }
     }
     
     selectTool(toolElement) {
@@ -743,14 +820,15 @@ class CookingGame {
             this.completedSteps.push(this.currentStep);
             this.addScore(15, `完成步骤${this.currentStep}`);
             
-            if (this.currentStep < 5) {
-                this.currentStep++;
-                this.updateRecipeSteps();
-                this.showSuccess(`步骤 ${this.currentStep - 1} 完成！进入下一步：${this.getStepTitle(this.currentStep)}`);
-            } else {
+            if (this.currentStep === 4) {
+                this.showSuccess(`步骤 4 完成！准备装盘上桌！`);
                 setTimeout(() => {
                     this.goToScreen('serving');
                 }, 1500);
+            } else if (this.currentStep < 4) {
+                this.currentStep++;
+                this.updateRecipeSteps();
+                this.showSuccess(`步骤 ${this.currentStep - 1} 完成！进入下一步：${this.getStepTitle(this.currentStep)}`);
             }
         }
         

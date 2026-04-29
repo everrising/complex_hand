@@ -993,6 +993,68 @@ body {
     color: #4a5568;
 }
 
+/* 创意模式菜谱样式 */
+.creative-hint, .possible-dishes {
+    background: #f8fafc;
+    border-radius: 10px;
+    padding: 15px;
+    margin-bottom: 15px;
+}
+
+.hint-title {
+    font-weight: bold;
+    color: #4a5568;
+    margin-bottom: 10px;
+    font-size: 1rem;
+}
+
+.hint-item {
+    color: #718096;
+    margin-bottom: 5px;
+    font-size: 0.9rem;
+    line-height: 1.4;
+}
+
+.hint-item strong {
+    color: #2563eb;
+}
+
+.possible-dishes {
+    background: #f0fdf4;
+    border: 1px solid #bbf7d0;
+}
+
+.dish-option {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px;
+    background: white;
+    border-radius: 8px;
+    margin-bottom: 8px;
+    border: 1px solid #d1fae5;
+}
+
+.dish-option:last-child {
+    margin-bottom: 0;
+}
+
+.dish-icon {
+    font-size: 1.3rem;
+}
+
+.dish-name {
+    font-weight: 500;
+    color: #065f46;
+    font-size: 0.95rem;
+}
+
+.dish-hint {
+    color: #718096;
+    font-size: 0.8rem;
+    margin-left: auto;
+}
+
 /* 响应式设计 */
 @media (max-width: 900px) {
     .supermarket-layout,
@@ -1008,5 +1070,15 @@ body {
     
     #start-screen h1 {
         font-size: 2rem;
+    }
+    
+    .dish-option {
+        flex-wrap: wrap;
+    }
+    
+    .dish-hint {
+        margin-left: 0;
+        width: 100%;
+        margin-top: 5px;
     }
 }
