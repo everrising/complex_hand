@@ -54,7 +54,7 @@ class CookingGame {
             },
             stove: {
                 action: '炒',
-                fromState: ['cut', 'beaten', 'washed'],
+                fromState: ['cut', 'beaten', 'washed', 'cooked'],
                 toState: 'cooked'
             },
             rice_cooker: {
@@ -69,7 +69,7 @@ class CookingGame {
             },
             pressure_cooker: {
                 action: '炖',
-                fromState: 'cut',
+                fromState: ['cut', 'cooked'],
                 toState: 'cooked'
             },
             whisk: {
@@ -265,7 +265,7 @@ class CookingGame {
                 name: '清爽蔬菜沙拉',
                 icon: '🥗',
                 description: '健康美味的蔬菜沙拉',
-                requiredIngredients: ['lettuce', 'tomato', 'cucumber', 'salad_dressing'],
+                requiredIngredients: ['lettuce', 'tomato', 'cucumber'],
                 requiredTools: ['sink', 'cutting_board', 'bowl'],
                 steps: [
                     {
@@ -287,7 +287,7 @@ class CookingGame {
                         title: '搅拌',
                         description: '将切好的蔬菜放入碗中，加入沙拉酱拌匀',
                         tool: 'bowl',
-                        actions: ['mix_salad']
+                        actions: ['beat_lettuce', 'beat_tomato', 'beat_cucumber']
                     }
                 ],
                 creativeVariants: {
@@ -331,14 +331,14 @@ class CookingGame {
                         title: '焯水',
                         description: '将五花肉放入锅中焯水去血沫',
                         tool: 'stove',
-                        actions: ['blanch_pork']
+                        actions: ['wash_pork']
                     },
                     {
                         id: 4,
                         title: '炖煮',
                         description: '将所有食材放入压力锅中，加入调料炖煮',
                         tool: 'pressure_cooker',
-                        actions: ['braise_all']
+                        actions: ['wash_pork', 'wash_potato', 'wash_carrot', 'wash_green_onion', 'wash_ginger']
                     }
                 ],
                 creativeVariants: {
@@ -360,8 +360,8 @@ class CookingGame {
                 name: '清蒸鱼',
                 icon: '🐟',
                 description: '鲜嫩清淡的清蒸鱼',
-                requiredIngredients: ['fish', 'green_onion', 'ginger', 'cooking_wine'],
-                requiredTools: ['sink', 'cutting_board', 'steamer'],
+                requiredIngredients: ['fish', 'green_onion', 'ginger'],
+                requiredTools: ['sink', 'cutting_board', 'steamer', 'bowl'],
                 steps: [
                     {
                         id: 1,
@@ -382,14 +382,14 @@ class CookingGame {
                         title: '腌制',
                         description: '在鱼身上放姜片、葱段，淋上料酒腌制',
                         tool: 'bowl',
-                        actions: ['marinate_fish']
+                        actions: ['wash_fish']
                     },
                     {
                         id: 4,
                         title: '清蒸',
                         description: '将鱼放入蒸锅中蒸熟',
                         tool: 'steamer',
-                        actions: ['steam_fish']
+                        actions: ['wash_fish', 'wash_green_onion', 'wash_ginger']
                     }
                 ],
                 creativeVariants: {
@@ -444,9 +444,9 @@ class CookingGame {
                     {
                         id: 5,
                         title: '炒制',
-                        description: '将虾仁放入锅中快速翻炒',
+                        description: '按顺序放入锅中翻炒：虾仁 → 鸡蛋 → 葱 → 姜',
                         tool: 'stove',
-                        order: ['shrimp', 'green_onion', 'ginger']
+                        order: ['shrimp', 'egg', 'green_onion', 'ginger']
                     }
                 ],
                 creativeVariants: {
