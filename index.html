@@ -34,10 +34,89 @@
                         <div class="mode-name">创意模式</div>
                         <div class="mode-description">自由发挥，不同操作顺序做出不同菜品</div>
                     </div>
+                    <div class="mode-option" data-mode="create-recipe">
+                        <div class="mode-icon">📝</div>
+                        <div class="mode-name">创造菜谱</div>
+                        <div class="mode-description">自己设计菜品和制作过程</div>
+                    </div>
                 </div>
             </div>
             
             <button id="start-btn" class="btn">开始游戏</button>
+        </div>
+
+        <!-- 创造菜谱界面 -->
+        <div id="create-recipe-screen" class="screen">
+            <h2>📝 创造新菜谱</h2>
+            <p>设计你自己的独特菜品！</p>
+            
+            <div class="create-recipe-form">
+                <!-- 菜品基本信息 -->
+                <div class="recipe-section">
+                    <h3>🍽️ 菜品基本信息</h3>
+                    <div class="form-group">
+                        <label for="recipe-name">菜品名称：</label>
+                        <input type="text" id="recipe-name" placeholder="例如：我的创意炒饭" maxlength="20">
+                    </div>
+                    <div class="form-group">
+                        <label for="recipe-icon">选择图标：</label>
+                        <div class="icon-selector" id="icon-selector">
+                            <div class="icon-option selected" data-icon="🍳">🍳</div>
+                            <div class="icon-option" data-icon="🍚">🍚</div>
+                            <div class="icon-option" data-icon="🥗">🥗</div>
+                            <div class="icon-option" data-icon="🍖">🍖</div>
+                            <div class="icon-option" data-icon="🐟">🐟</div>
+                            <div class="icon-option" data-icon="🦐">🦐</div>
+                            <div class="icon-option" data-icon="🍜">🍜</div>
+                            <div class="icon-option" data-icon="🍲">🍲</div>
+                            <div class="icon-option" data-icon="🥘">🥘</div>
+                            <div class="icon-option" data-icon="🍝">🍝</div>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="recipe-description">菜品描述：</label>
+                        <textarea id="recipe-description" placeholder="描述一下这道菜的特色..." maxlength="50"></textarea>
+                    </div>
+                </div>
+
+                <!-- 选择食材 -->
+                <div class="recipe-section">
+                    <h3>🥗 选择食材（至少3种，最多6种）</h3>
+                    <p class="section-hint">点击选择你需要的食材，已选：<span id="ingredient-count">0</span>/6</p>
+                    <div class="ingredients-grid" id="ingredients-grid">
+                        <!-- 食材会通过JS动态生成 -->
+                    </div>
+                </div>
+
+                <!-- 设计步骤 -->
+                <div class="recipe-section">
+                    <h3>📋 设计制作步骤（4-5步）</h3>
+                    <p class="section-hint">每步选择一个工具和需要处理的食材</p>
+                    
+                    <div class="steps-container" id="steps-container">
+                        <!-- 步骤会通过JS动态生成 -->
+                    </div>
+                    
+                    <div class="step-controls">
+                        <button id="add-step-btn" class="btn btn-secondary">+ 添加步骤</button>
+                        <button id="remove-step-btn" class="btn btn-secondary">- 删除步骤</button>
+                    </div>
+                </div>
+
+                <!-- 已保存的菜谱 -->
+                <div class="recipe-section">
+                    <h3>💾 已保存的菜谱</h3>
+                    <div class="saved-recipes" id="saved-recipes">
+                        <p class="no-recipes">还没有保存的菜谱</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="create-recipe-controls">
+                <button id="save-recipe-btn" class="btn btn-secondary">保存菜谱</button>
+                <button id="use-recipe-btn" class="btn">使用此菜谱开始游戏</button>
+                <button id="back-to-start-btn" class="btn btn-secondary">返回开始</button>
+            </div>
         </div>
 
         <!-- 超市场景 -->

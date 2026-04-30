@@ -470,6 +470,12 @@ class CookingGame {
         this.requiredIngredients = [];
         this.recipes = {};
         
+        // 创造菜谱相关
+        this.selectedIcon = '🍳';
+        this.selectedIngredients = [];
+        this.recipeSteps = [];
+        this.savedRecipes = this.loadSavedRecipes();
+        
         this.init();
     }
     
@@ -477,6 +483,7 @@ class CookingGame {
         this.setupEventListeners();
         this.setupDragAndDrop();
         this.setupModeSelection();
+        this.setupCreateRecipeEvents();
     }
     
     selectRandomRecipe() {
@@ -488,8 +495,591 @@ class CookingGame {
         console.log(`随机选择菜谱：${this.currentRecipe.name}`);
     }
     
+    loadSavedRecipes() {
+        try {
+            const saved = localStorage.getItem('cookingGame_recipes');
+            return saved ? JSON.parse(saved) : [];
+        } catch (e) {
+            console.error('加载保存的菜谱失败:', e);
+            return [];
+        }
+    }
+    
+    saveRecipeToStorage(recipe) {
+        try {
+            recipe.id = 'custom_' + Date.now();
+            recipe.isCustom = true;
+            this.savedRecipes.push(recipe);
+            localStorage.setItem('cookingGame_recipes', JSON.stringify(this.savedRecipes));
+            return recipe.id;
+        } catch (e) {
+            console.error('保存菜谱失败:', e);
+            return null;
+        }
+    }
+    
+    deleteRecipeFromStorage(recipeId) {
+        try {
+            this.savedRecipes = this.savedRecipes.filter(r => r.id !== recipeId);
+            localStorage.setItem('cookingGame_recipes', JSON.stringify(this.savedRecipes));
+            return true;
+        } catch (e) {
+            console.error('删除菜谱失败:', e);
+            return false;
+        }
+    }
+    
     getCurrentRecipe() {
         return this.currentRecipe;
+    }
+    
+    setupCreateRecipeEvents() {
+        // 图标选择
+        document.querySelectorAll('.icon-option').forEach(icon => {
+            icon.addEventListener('click', (e) => {
+                document.querySelectorAll('.icon-option').forEach(i => i.classList.remove('selected'));
+                e.currentTarget.classList.add('selected');
+                this.selectedIcon = e.currentTarget.dataset.icon;
+            });
+        });
+        
+        // 添加步骤按钮
+        document.getElementById('add-step-btn').addEventListener('click', () => {
+            this.addStep();
+        });
+        
+        // 删除步骤按钮
+        document.getElementById('remove-step-btn').addEventListener('click', () => {
+            this.removeStep();
+        });
+        
+        // 保存菜谱按钮
+        document.getElementById('save-recipe-btn').addEventListener('click', () => {
+            this.saveCurrentRecipe();
+        });
+        
+        // 使用菜谱按钮
+        document.getElementById('use-recipe-btn').addEventListener('click', () => {
+            this.useCurrentRecipe();
+        });
+        
+        // 返回开始按钮
+        document.getElementById('back-to-start-btn').addEventListener('click', () => {
+            this.goToScreen('start');
+        });
+    }
+    
+    initCreateRecipeScreen() {
+        // 重置选择状态
+        this.selectedIcon = '🍳';
+        this.selectedIngredients = [];
+        this.recipeSteps = [];
+        
+        // 重置图标选择
+        document.querySelectorAll('.icon-option').forEach(icon => {
+            icon.classList.remove('selected');
+            if (icon.dataset.icon === this.selectedIcon) {
+                icon.classList.add('selected');
+            }
+        });
+        
+        // 清空输入框
+        document.getElementById('recipe-name').value = '';
+        document.getElementById('recipe-description').value = '';
+        
+        // 渲染食材网格
+        this.renderIngredientsGrid();
+        
+        // 初始化步骤（默认4步）
+        this.recipeSteps = [
+            { tool: 'sink', ingredients: [], exclude: [] },
+            { tool: 'cutting_board', ingredients: [], exclude: ['egg'] },
+            { tool: 'bowl', ingredients: [], exclude: [] },
+            { tool: 'stove', ingredients: [], exclude: [] }
+        ];
+        this.renderSteps();
+        
+        // 渲染已保存的菜谱
+        this.renderSavedRecipes();
+    }
+    
+    renderIngredientsGrid() {
+        const grid = document.getElementById('ingredients-grid');
+        grid.innerHTML = '';
+        
+        const availableIngredients = Object.entries(this.allIngredients)
+            .filter(([id, _]) => !this.distractorIngredients.includes(id));
+        
+        availableIngredients.forEach(([id, ingredient]) => {
+            const isSelected = this.selectedIngredients.includes(id);
+            
+            const element = document.createElement('div');
+            element.className = `ingredient-option ${isSelected ? 'selected' : ''}`;
+            element.dataset.ingredientId = id;
+            element.innerHTML = `
+                <div class="ingredient-icon">${ingredient.icon}</div>
+                <div class="ingredient-name">${ingredient.name}</div>
+            `;
+            
+            element.addEventListener('click', () => {
+                this.toggleIngredientSelection(id, element);
+            });
+            
+            grid.appendChild(element);
+        });
+        
+        this.updateIngredientCount();
+    }
+    
+    toggleIngredientSelection(ingredientId, element) {
+        const index = this.selectedIngredients.indexOf(ingredientId);
+        
+        if (index > -1) {
+            // 取消选择
+            this.selectedIngredients.splice(index, 1);
+            element.classList.remove('selected');
+        } else {
+            // 检查是否超过6种
+            if (this.selectedIngredients.length >= 6) {
+                this.showErrorWithHint(
+                    '最多只能选择6种食材！',
+                    '请先取消选择一些食材'
+                );
+                return;
+            }
+            // 添加选择
+            this.selectedIngredients.push(ingredientId);
+            element.classList.add('selected');
+        }
+        
+        this.updateIngredientCount();
+        this.updateStepsIngredients();
+    }
+    
+    updateIngredientCount() {
+        document.getElementById('ingredient-count').textContent = this.selectedIngredients.length;
+    }
+    
+    updateStepsIngredients() {
+        // 当食材选择变化时，更新步骤中的食材选择
+        this.renderSteps();
+    }
+    
+    renderSteps() {
+        const container = document.getElementById('steps-container');
+        container.innerHTML = '';
+        
+        this.recipeSteps.forEach((step, index) => {
+            const stepElement = this.createStepCard(index + 1, step);
+            container.appendChild(stepElement);
+        });
+        
+        // 更新按钮状态
+        document.getElementById('remove-step-btn').disabled = this.recipeSteps.length <= 4;
+        document.getElementById('add-step-btn').disabled = this.recipeSteps.length >= 5;
+    }
+    
+    createStepCard(stepNumber, stepData) {
+        const card = document.createElement('div');
+        card.className = 'step-card';
+        card.dataset.stepIndex = stepNumber - 1;
+        
+        const toolOptions = Object.entries(this.allTools)
+            .map(([id, tool]) => 
+                `<option value="${id}" ${stepData.tool === id ? 'selected' : ''}>${tool.icon} ${tool.name}</option>`
+            )
+            .join('');
+        
+        let ingredientsHtml = '';
+        if (this.selectedIngredients.length > 0) {
+            ingredientsHtml = this.selectedIngredients.map(id => {
+                const ingredient = this.allIngredients[id];
+                const isSelected = stepData.ingredients.includes(id) || 
+                    (stepData.exclude && stepData.exclude.includes(id));
+                const isExcluded = stepData.exclude && stepData.exclude.includes(id);
+                
+                let className = 'step-ingredient-tag';
+                if (isSelected) {
+                    className += isExcluded ? '' : ' selected';
+                }
+                
+                return `
+                    <span class="${className}" data-ingredient-id="${id}" data-step-index="${stepNumber - 1}">
+                        ${ingredient.icon} ${ingredient.name}
+                        ${isExcluded ? '<span class="remove-ingredient">✕</span>' : ''}
+                    </span>
+                `;
+            }).join('');
+        } else {
+            ingredientsHtml = '<span class="section-hint">请先选择食材</span>';
+        }
+        
+        card.innerHTML = `
+            <div class="step-header">
+                <div class="step-number">${stepNumber}</div>
+                <select class="step-type-select" data-step-index="${stepNumber - 1}">
+                    ${toolOptions}
+                </select>
+            </div>
+            <div class="step-content">
+                <div class="form-group">
+                    <label>选择需要处理的食材：</label>
+                    <div class="step-ingredients">
+                        ${ingredientsHtml}
+                    </div>
+                </div>
+            </div>
+        `;
+        
+        // 添加工具选择事件
+        const toolSelect = card.querySelector('.step-type-select');
+        toolSelect.addEventListener('change', (e) => {
+            const stepIndex = parseInt(e.target.dataset.stepIndex);
+            this.recipeSteps[stepIndex].tool = e.target.value;
+        });
+        
+        // 添加食材选择事件
+        card.querySelectorAll('.step-ingredient-tag').forEach(tag => {
+            tag.addEventListener('click', (e) => {
+                const ingredientId = tag.dataset.ingredientId;
+                const stepIndex = parseInt(tag.dataset.stepIndex);
+                this.toggleStepIngredient(stepIndex, ingredientId, tag);
+            });
+        });
+        
+        return card;
+    }
+    
+    toggleStepIngredient(stepIndex, ingredientId, element) {
+        const step = this.recipeSteps[stepIndex];
+        
+        // 检查是否在exclude列表中
+        if (step.exclude && step.exclude.includes(ingredientId)) {
+            // 从exclude中移除
+            const idx = step.exclude.indexOf(ingredientId);
+            if (idx > -1) step.exclude.splice(idx, 1);
+            element.classList.remove('selected');
+        } else if (step.ingredients.includes(ingredientId)) {
+            // 从ingredients中移除，添加到exclude
+            const idx = step.ingredients.indexOf(ingredientId);
+            if (idx > -1) step.ingredients.splice(idx, 1);
+            if (!step.exclude) step.exclude = [];
+            step.exclude.push(ingredientId);
+            element.classList.remove('selected');
+        } else {
+            // 添加到ingredients
+            step.ingredients.push(ingredientId);
+            element.classList.add('selected');
+        }
+    }
+    
+    addStep() {
+        if (this.recipeSteps.length >= 5) {
+            this.showErrorWithHint(
+                '最多只能添加5步！',
+                '当前步骤数量已达到上限'
+            );
+            return;
+        }
+        
+        this.recipeSteps.push({
+            tool: 'stove',
+            ingredients: [],
+            exclude: []
+        });
+        
+        this.renderSteps();
+        this.showSuccess('已添加新步骤！');
+    }
+    
+    removeStep() {
+        if (this.recipeSteps.length <= 4) {
+            this.showErrorWithHint(
+                '至少需要保留4步！',
+                '菜谱必须包含4-5个步骤'
+            );
+            return;
+        }
+        
+        this.recipeSteps.pop();
+        this.renderSteps();
+        this.showSuccess('已删除最后一步！');
+    }
+    
+    validateCurrentRecipe() {
+        const name = document.getElementById('recipe-name').value.trim();
+        
+        // 检查名称
+        if (!name) {
+            this.showErrorWithHint(
+                '请输入菜品名称！',
+                '菜品名称是必填项，请为你的菜起个名字'
+            );
+            return false;
+        }
+        
+        // 检查食材数量
+        if (this.selectedIngredients.length < 3) {
+            this.showErrorWithHint(
+                `需要至少选择3种食材！当前只选择了${this.selectedIngredients.length}种`,
+                '请点击选择更多食材（至少3种，最多6种）'
+            );
+            return false;
+        }
+        
+        // 检查步骤中的食材选择
+        for (let i = 0; i < this.recipeSteps.length; i++) {
+            const step = this.recipeSteps[i];
+            // 最后一步（炒菜/炖煮）不需要单独选择食材，默认使用所有已处理的食材
+            if (i === this.recipeSteps.length - 1) {
+                continue;
+            }
+            
+            // 检查是否有任何食材被选择（包括在ingredients或exclude中）
+            const hasIngredients = step.ingredients.length > 0 || 
+                (step.exclude && step.exclude.length > 0);
+            
+            if (!hasIngredients && step.tool !== 'stove') {
+                this.showErrorWithHint(
+                    `步骤${i + 1}没有选择任何食材！`,
+                    `请在步骤${i + 1}中选择需要处理的食材`
+                );
+                return false;
+            }
+        }
+        
+        return true;
+    }
+    
+    buildRecipeObject() {
+        const name = document.getElementById('recipe-name').value.trim();
+        const description = document.getElementById('recipe-description').value.trim() || '用户自定义菜谱';
+        
+        // 构建steps数组
+        const steps = [];
+        
+        this.recipeSteps.forEach((step, index) => {
+            const stepObj = {
+                id: index + 1,
+                title: this.getStepTitle(step.tool),
+                description: this.getStepDescription(step),
+                tool: step.tool,
+                actions: []
+            };
+            
+            // 处理食材选择
+            if (step.ingredients.length > 0) {
+                stepObj.actions = step.ingredients.map(ingredientId => 
+                    `${this.toolActions[step.tool]?.action || '处理'}_${ingredientId}`
+                );
+            }
+            
+            // 处理exclude
+            if (step.exclude && step.exclude.length > 0) {
+                stepObj.exclude = [...step.exclude];
+            }
+            
+            // 最后一步（通常是炒菜）需要特殊处理，设置order
+            if (index === this.recipeSteps.length - 1) {
+                stepObj.order = [...this.selectedIngredients];
+                stepObj.title = '炒菜';
+                stepObj.description = `按顺序放入锅中炒熟：${this.selectedIngredients.map(id => this.getIngredientName(id)).join(' → ')}`;
+            }
+            
+            steps.push(stepObj);
+        });
+        
+        // 构建requiredTools（去重，保持顺序）
+        const requiredTools = [];
+        this.recipeSteps.forEach(step => {
+            if (!requiredTools.includes(step.tool)) {
+                requiredTools.push(step.tool);
+            }
+        });
+        
+        return {
+            id: '', // 会在保存时生成
+            name: name,
+            icon: this.selectedIcon,
+            description: description,
+            requiredIngredients: [...this.selectedIngredients],
+            requiredTools: requiredTools,
+            steps: steps,
+            creativeVariants: {
+                classic: {
+                    name: name,
+                    icon: this.selectedIcon,
+                    description: description,
+                    conditions: this.buildConditions(steps),
+                    requiredOrder: this.buildRequiredOrder(steps)
+                }
+            }
+        };
+    }
+    
+    getStepTitle(toolId) {
+        const toolAction = this.toolActions[toolId];
+        const action = toolAction?.action || '处理';
+        
+        const titles = {
+            sink: '准备食材',
+            cutting_board: '切菜',
+            bowl: '打鸡蛋/搅拌',
+            stove: '炒菜',
+            rice_cooker: '煮饭',
+            steamer: '清蒸',
+            pressure_cooker: '炖煮',
+            whisk: '打发',
+            blender: '搅拌',
+            grater: '擦丝'
+        };
+        
+        return titles[toolId] || `${action}食材`;
+    }
+    
+    getStepDescription(step) {
+        const toolAction = this.toolActions[step.tool];
+        const action = toolAction?.action || '处理';
+        
+        if (step.ingredients.length > 0) {
+            const ingredientNames = step.ingredients.map(id => this.getIngredientName(id)).join('、');
+            return `将${ingredientNames}${action}干净`;
+        }
+        
+        if (step.exclude && step.exclude.length > 0) {
+            const excludedNames = step.exclude.map(id => this.getIngredientName(id)).join('、');
+            return `${action}食材（${excludedNames}不需要）`;
+        }
+        
+        return `${action}所有食材`;
+    }
+    
+    buildConditions(steps) {
+        const conditions = [];
+        
+        steps.forEach(step => {
+            const action = this.toolActions[step.tool]?.action;
+            if (action && step.ingredients) {
+                step.ingredients.forEach(ingredientId => {
+                    conditions.push({
+                        action: action,
+                        ingredient: ingredientId
+                    });
+                });
+            }
+        });
+        
+        return conditions;
+    }
+    
+    buildRequiredOrder(steps) {
+        const order = [];
+        
+        steps.forEach(step => {
+            const action = this.toolActions[step.tool]?.action;
+            if (action && step.ingredients) {
+                step.ingredients.forEach(ingredientId => {
+                    order.push(`${action}_${ingredientId}`);
+                });
+            }
+        });
+        
+        return order;
+    }
+    
+    saveCurrentRecipe() {
+        if (!this.validateCurrentRecipe()) {
+            return;
+        }
+        
+        const recipe = this.buildRecipeObject();
+        const recipeId = this.saveRecipeToStorage(recipe);
+        
+        if (recipeId) {
+            this.showSuccess(`✅ 菜谱"${recipe.name}"已保存！`);
+            this.renderSavedRecipes();
+        } else {
+            this.showErrorWithHint(
+                '保存失败！',
+                '请检查浏览器存储权限'
+            );
+        }
+    }
+    
+    useCurrentRecipe() {
+        if (!this.validateCurrentRecipe()) {
+            return;
+        }
+        
+        const recipe = this.buildRecipeObject();
+        recipe.id = 'temp_' + Date.now();
+        recipe.isCustom = true;
+        
+        this.currentRecipe = recipe;
+        this.requiredIngredients = [...recipe.requiredIngredients];
+        this.recipes = recipe.creativeVariants;
+        
+        this.goToScreen('supermarket');
+        this.showSuccess(`开始制作"${recipe.name}"！`);
+    }
+    
+    renderSavedRecipes() {
+        const container = document.getElementById('saved-recipes');
+        
+        if (this.savedRecipes.length === 0) {
+            container.innerHTML = '<p class="no-recipes">还没有保存的菜谱</p>';
+            return;
+        }
+        
+        container.innerHTML = '';
+        
+        this.savedRecipes.forEach(recipe => {
+            const card = document.createElement('div');
+            card.className = 'saved-recipe-card';
+            card.dataset.recipeId = recipe.id;
+            
+            card.innerHTML = `
+                <button class="delete-recipe-btn" data-recipe-id="${recipe.id}">✕</button>
+                <div class="saved-recipe-header">
+                    <span class="saved-recipe-icon">${recipe.icon}</span>
+                    <span class="saved-recipe-name">${recipe.name}</span>
+                </div>
+                <div class="saved-recipe-description">${recipe.description}</div>
+                <div class="saved-recipe-stats">
+                    <span>🥗 ${recipe.requiredIngredients.length}种食材</span>
+                    <span>📋 ${recipe.steps.length}个步骤</span>
+                </div>
+            `;
+            
+            // 点击卡片使用菜谱
+            card.addEventListener('click', (e) => {
+                if (!e.target.classList.contains('delete-recipe-btn')) {
+                    this.useSavedRecipe(recipe);
+                }
+            });
+            
+            // 点击删除按钮删除菜谱
+            const deleteBtn = card.querySelector('.delete-recipe-btn');
+            deleteBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                if (confirm(`确定要删除菜谱"${recipe.name}"吗？`)) {
+                    this.deleteRecipeFromStorage(recipe.id);
+                    this.renderSavedRecipes();
+                    this.showSuccess(`已删除菜谱"${recipe.name}"`);
+                }
+            });
+            
+            container.appendChild(card);
+        });
+    }
+    
+    useSavedRecipe(recipe) {
+        this.currentRecipe = recipe;
+        this.requiredIngredients = [...recipe.requiredIngredients];
+        this.recipes = recipe.creativeVariants;
+        
+        this.goToScreen('supermarket');
+        this.showSuccess(`开始制作"${recipe.name}"！`);
     }
     
     getIngredientName(ingredientId) {
@@ -523,14 +1113,23 @@ class CookingGame {
         });
         element.classList.add('selected');
         this.gameMode = mode;
-        this.showSuccess(`已选择${mode === 'normal' ? '经典模式' : '创意模式'}`);
+        
+        if (mode === 'create-recipe') {
+            this.showSuccess('已选择创造菜谱模式');
+        } else {
+            this.showSuccess(`已选择${mode === 'normal' ? '经典模式' : '创意模式'}`);
+        }
     }
     
     setupEventListeners() {
         // 开始按钮
         document.getElementById('start-btn').addEventListener('click', () => {
-            this.selectRandomRecipe();
-            this.goToScreen('supermarket');
+            if (this.gameMode === 'create-recipe') {
+                this.goToScreen('create-recipe');
+            } else {
+                this.selectRandomRecipe();
+                this.goToScreen('supermarket');
+            }
         });
         
         // 结账按钮
@@ -843,6 +1442,10 @@ class CookingGame {
         
         if (screenName === 'finish') {
             this.showFinalResults();
+        }
+        
+        if (screenName === 'create-recipe') {
+            this.initCreateRecipeScreen();
         }
     }
     
