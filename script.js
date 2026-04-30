@@ -591,11 +591,12 @@ class CookingGame {
         this.renderIngredientsGrid();
         
         // 初始化步骤（默认4步）
+        // 不再使用exclude概念，简化逻辑
         this.recipeSteps = [
-            { tool: 'sink', ingredients: [], exclude: [] },
-            { tool: 'cutting_board', ingredients: [], exclude: ['egg'] },
-            { tool: 'bowl', ingredients: [], exclude: [] },
-            { tool: 'stove', ingredients: [], exclude: [] }
+            { tool: 'sink', ingredients: [] },
+            { tool: 'cutting_board', ingredients: [] },
+            { tool: 'bowl', ingredients: [] },
+            { tool: 'stove', ingredients: [] }
         ];
         this.renderSteps();
         
@@ -753,23 +754,28 @@ class CookingGame {
     toggleStepIngredient(stepIndex, ingredientId, element) {
         const step = this.recipeSteps[stepIndex];
         
-        // 检查是否在exclude列表中
-        if (step.exclude && step.exclude.includes(ingredientId)) {
-            // 从exclude中移除
-            const idx = step.exclude.indexOf(ingredientId);
-            if (idx > -1) step.exclude.splice(idx, 1);
-            element.classList.remove('selected');
-        } else if (step.ingredients.includes(ingredientId)) {
-            // 从ingredients中移除，添加到exclude
+        // 简化逻辑：只有两种状态 - 选中（在ingredients中）和未选中
+        if (step.ingredients.includes(ingredientId)) {
+            // 从ingredients中移除
             const idx = step.ingredients.indexOf(ingredientId);
             if (idx > -1) step.ingredients.splice(idx, 1);
-            if (!step.exclude) step.exclude = [];
-            step.exclude.push(ingredientId);
             element.classList.remove('selected');
+            
+            // 不再使用exclude概念，避免逻辑混乱
+            if (step.exclude) {
+                const excludeIdx = step.exclude.indexOf(ingredientId);
+                if (excludeIdx > -1) step.exclude.splice(excludeIdx, 1);
+            }
         } else {
             // 添加到ingredients
             step.ingredients.push(ingredientId);
             element.classList.add('selected');
+            
+            // 确保不在exclude中
+            if (step.exclude) {
+                const excludeIdx = step.exclude.indexOf(ingredientId);
+                if (excludeIdx > -1) step.exclude.splice(excludeIdx, 1);
+            }
         }
     }
     
@@ -827,26 +833,8 @@ class CookingGame {
             return false;
         }
         
-        // 检查步骤中的食材选择
-        for (let i = 0; i < this.recipeSteps.length; i++) {
-            const step = this.recipeSteps[i];
-            // 最后一步（炒菜/炖煮）不需要单独选择食材，默认使用所有已处理的食材
-            if (i === this.recipeSteps.length - 1) {
-                continue;
-            }
-            
-            // 检查是否有任何食材被选择（包括在ingredients或exclude中）
-            const hasIngredients = step.ingredients.length > 0 || 
-                (step.exclude && step.exclude.length > 0);
-            
-            if (!hasIngredients && step.tool !== 'stove') {
-                this.showErrorWithHint(
-                    `步骤${i + 1}没有选择任何食材！`,
-                    `请在步骤${i + 1}中选择需要处理的食材`
-                );
-                return false;
-            }
-        }
+        // 验证已简化：如果用户没有在步骤中选择食材，我们会自动使用所有选择的食材
+        // 这样用户体验更加友好
         
         return true;
     }
@@ -859,24 +847,41 @@ class CookingGame {
         const steps = [];
         
         this.recipeSteps.forEach((step, index) => {
+            // 确定该步骤需要处理的食材
+            // 如果用户没有选择任何食材（最后一步除外），使用所有选择的食材
+            let ingredientsToProcess = [...step.ingredients];
+            
+            // 如果用户没有选择任何食材（且不是最后一步），显示警告但使用所有食材
+            if (ingredientsToProcess.length === 0 && index !== this.recipeSteps.length - 1) {
+                // 使用所有选择的食材
+                ingredientsToProcess = [...this.selectedIngredients];
+            }
+            
             const stepObj = {
                 id: index + 1,
                 title: this.getStepTitle(step.tool),
-                description: this.getStepDescription(step),
+                description: '',
                 tool: step.tool,
-                actions: []
+                actions: [],
+                ingredients: ingredientsToProcess // 保存食材列表，供其他方法使用
             };
             
-            // 处理食材选择
-            if (step.ingredients.length > 0) {
-                stepObj.actions = step.ingredients.map(ingredientId => 
+            // 生成actions（即使ingredientsToProcess不为空
+            if (ingredientsToProcess.length > 0) {
+                stepObj.actions = ingredientsToProcess.map(ingredientId => 
                     `${this.toolActions[step.tool]?.action || '处理'}_${ingredientId}`
                 );
             }
             
-            // 处理exclude
-            if (step.exclude && step.exclude.length > 0) {
-                stepObj.exclude = [...step.exclude];
+            // 生成描述
+            const toolAction = this.toolActions[step.tool];
+            const action = toolAction?.action || '处理';
+            
+            if (ingredientsToProcess.length > 0) {
+                const ingredientNames = ingredientsToProcess.map(id => this.getIngredientName(id)).join('、');
+                stepObj.description = `将${ingredientNames}${action}干净`;
+            } else {
+                stepObj.description = `${action}所有食材`;
             }
             
             // 最后一步（通常是炒菜）需要特殊处理，设置order
@@ -884,6 +889,11 @@ class CookingGame {
                 stepObj.order = [...this.selectedIngredients];
                 stepObj.title = '炒菜';
                 stepObj.description = `按顺序放入锅中炒熟：${this.selectedIngredients.map(id => this.getIngredientName(id)).join(' → ')}`;
+                // 最后一步的ingredients应该是所有选择的食材
+                stepObj.ingredients = [...this.selectedIngredients];
+                stepObj.actions = this.selectedIngredients.map(id => 
+                    `${this.toolActions[step.tool]?.action || '处理'}_${id}`
+                );
             }
             
             steps.push(stepObj);
@@ -1667,7 +1677,21 @@ class CookingGame {
             return [false, '', ingredient.state];
         }
         
-        if (step.exclude && step.exclude.includes(ingredientId)) {
+        // 检查食材是否应该在这一步处理
+        // 优先检查 step.ingredients（自定义菜谱使用这个）
+        if (step.ingredients && step.ingredients.length > 0) {
+            // 如果步骤明确指定了需要处理的食材，检查当前食材是否在列表中
+            if (!step.ingredients.includes(ingredientId)) {
+                const expectedIngredients = step.ingredients.map(id => this.getIngredientName(id)).join('、');
+                this.showErrorWithHint(
+                    `${ingredient.name}不需要在这一步处理！`,
+                    `当前步骤：${step.title} → 应该处理【${expectedIngredients}】`
+                );
+                this.subtractScore(5, '错误操作');
+                return [false, '', ingredient.state];
+            }
+        } else if (step.exclude && step.exclude.includes(ingredientId)) {
+            // 旧版本的 exclude 逻辑（向后兼容）
             this.showErrorWithHint(
                 `${ingredient.name}不需要在这一步处理！`,
                 `当前步骤：${step.title} → ${ingredient.name}应该在其他步骤处理`
@@ -1853,11 +1877,15 @@ class CookingGame {
         const toolAction = this.toolActions[step.tool];
         
         if (step.order) {
+            // 最后一步（炒菜）：检查 order 数组
             stepCompleted = this.stirFryOrder.length >= step.order.length;
-        } else if (step.exclude) {
-            const toProcess = this.ingredients.filter(i => !step.exclude.includes(i.id));
-            stepCompleted = toProcess.every(i => i.state === toolAction.toState);
+        } else if (step.ingredients && step.ingredients.length > 0) {
+            // 自定义菜谱或明确指定了 ingredients 的步骤
+            // 只检查 step.ingredients 中指定的食材
+            const toProcess = this.ingredients.filter(i => step.ingredients.includes(i.id));
+            stepCompleted = toProcess.length > 0 && toProcess.every(i => i.state === toolAction.toState);
         } else if (step.actions) {
+            // 从 actions 中提取食材ID
             const ingredientIdsFromActions = step.actions
                 .filter(action => typeof action === 'string')
                 .map(action => action.split('_').slice(1).join('_'))
@@ -1869,7 +1897,12 @@ class CookingGame {
             } else {
                 stepCompleted = this.ingredients.every(i => i.state === toolAction.toState);
             }
+        } else if (step.exclude) {
+            // 旧版本的 exclude 逻辑（向后兼容）
+            const toProcess = this.ingredients.filter(i => !step.exclude.includes(i.id));
+            stepCompleted = toProcess.every(i => i.state === toolAction.toState);
         } else {
+            // 默认检查所有食材
             stepCompleted = this.ingredients.every(i => i.state === toolAction.toState);
         }
         
