@@ -64,7 +64,7 @@ class CookingGame {
             },
             steamer: {
                 action: '蒸',
-                fromState: ['washed', 'cut'],
+                fromState: ['washed', 'cut', 'beaten'],
                 toState: 'cooked'
             },
             pressure_cooker: {
