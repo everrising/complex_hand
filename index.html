@@ -354,6 +354,172 @@
             </div>
         </div>
 
+        <!-- 高难模式：烹饪控制场景（单独页面） -->
+        <div id="cooking-control-screen" class="screen">
+            <div class="game-controls">
+                <button id="stop-game-btn-cooking" class="btn-stop">⏹️ 停止游戏</button>
+            </div>
+            <h2>🔥 烹饪控制（高难模式）</h2>
+            
+            <div class="cooking-control-layout">
+                <!-- 左侧：菜谱信息 -->
+                <div class="cooking-recipe-panel">
+                    <h3>📋 当前烹饪步骤</h3>
+                    <div class="cooking-step-info">
+                        <div class="cooking-dish-icon" id="cooking-dish-icon">🍳</div>
+                        <div class="cooking-dish-name" id="cooking-dish-name">西红柿炒鸡蛋</div>
+                        <div class="cooking-step-title" id="cooking-step-title">炒菜</div>
+                        <div class="cooking-step-description" id="cooking-step-description">将切好的西红柿、生菜和打好的鸡蛋依次放入锅中炒熟</div>
+                    </div>
+                </div>
+                
+                <!-- 中间：烹饪控制 -->
+                <div class="cooking-control-main">
+                    <!-- 理想烹饪条件 -->
+                    <div class="cooking-ideal-info">
+                        <h3>🎯 理想烹饪条件</h3>
+                        <div class="ideal-conditions-grid">
+                            <div class="ideal-condition-item">
+                                <div class="condition-label">理想火候</div>
+                                <div class="condition-value" id="cooking-ideal-heat">中火</div>
+                            </div>
+                            <div class="ideal-condition-item">
+                                <div class="condition-label">理想时间</div>
+                                <div class="condition-value" id="cooking-ideal-time">90秒</div>
+                            </div>
+                            <div class="ideal-condition-item">
+                                <div class="condition-label">火候容错</div>
+                                <div class="condition-value" id="cooking-heat-tolerance">±1档</div>
+                            </div>
+                            <div class="ideal-condition-item">
+                                <div class="condition-label">时间容错</div>
+                                <div class="condition-value" id="cooking-time-tolerance">±20秒</div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- 计时器显示 -->
+                    <div class="cooking-timer-area">
+                        <div class="cooking-timer-label">⏱️ 烹饪时间</div>
+                        <div class="cooking-timer-display">
+                            <span id="cooking-timer-minutes">00</span>:<span id="cooking-timer-seconds">00</span>
+                        </div>
+                        <div class="cooking-target-time">
+                            目标时间：<span id="cooking-target-time">01:30</span>
+                        </div>
+                    </div>
+                    
+                    <!-- 火候控制 -->
+                    <div class="cooking-heat-area">
+                        <h3>🔥 选择火候</h3>
+                        <div class="cooking-heat-buttons">
+                            <button class="cooking-heat-btn low" data-heat="low">
+                                <span class="heat-icon">🔵</span>
+                                <span class="heat-name">低火</span>
+                                <span class="heat-desc">慢炖</span>
+                            </button>
+                            <button class="cooking-heat-btn medium selected" data-heat="medium">
+                                <span class="heat-icon">🟡</span>
+                                <span class="heat-name">中火</span>
+                                <span class="heat-desc">普通</span>
+                            </button>
+                            <button class="cooking-heat-btn high" data-heat="high">
+                                <span class="heat-icon">🔴</span>
+                                <span class="heat-name">高火</span>
+                                <span class="heat-desc">爆炒</span>
+                            </button>
+                        </div>
+                        <div class="cooking-current-heat">
+                            当前选择：<span id="cooking-current-heat">中火</span>
+                        </div>
+                    </div>
+                    
+                    <!-- 烹饪控制按钮 -->
+                    <div class="cooking-action-buttons">
+                        <button id="cooking-start-btn" class="btn btn-large btn-success">
+                            🍳 开始烹饪
+                        </button>
+                        <button id="cooking-end-btn" class="btn btn-large btn-warning" disabled>
+                            ⏹️ 结束烹饪
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- 右侧：实时状态 -->
+                <div class="cooking-status-panel">
+                    <h3>📊 实时状态</h3>
+                    
+                    <div class="status-item">
+                        <div class="status-label">烹饪状态</div>
+                        <div class="status-value" id="cooking-status-text">准备就绪</div>
+                    </div>
+                    
+                    <div class="status-item">
+                        <div class="status-label">当前火候</div>
+                        <div class="status-value" id="cooking-status-heat">中火</div>
+                    </div>
+                    
+                    <div class="status-item">
+                        <div class="status-label">已用时间</div>
+                        <div class="status-value" id="cooking-status-time">00:00</div>
+                    </div>
+                    
+                    <div class="status-item">
+                        <div class="status-label">时间偏差</div>
+                        <div class="status-value" id="cooking-status-diff">--</div>
+                    </div>
+                    
+                    <div class="status-hint">
+                        <p>💡 提示：</p>
+                        <ul>
+                            <li>先选择合适的火候</li>
+                            <li>点击"开始烹饪"启动计时器</li>
+                            <li>在接近理想时间时点击"结束烹饪"</li>
+                            <li>火候和时间越接近理想值，得分越高</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 评分结算区域（结束烹饪后显示） -->
+            <div id="cooking-score-panel" class="cooking-score-panel" style="display: none;">
+                <h3>📋 烹饪评分结算</h3>
+                
+                <div class="score-breakdown">
+                    <div class="score-item">
+                        <div class="score-label">基础分</div>
+                        <div class="score-value positive">+100</div>
+                    </div>
+                    
+                    <div class="score-item" id="score-heat-item">
+                        <div class="score-label">火候偏差</div>
+                        <div class="score-value" id="score-heat-value">0</div>
+                    </div>
+                    
+                    <div class="score-item" id="score-time-item">
+                        <div class="score-label">时间偏差</div>
+                        <div class="score-value" id="score-time-value">0</div>
+                    </div>
+                    
+                    <div class="score-item" id="score-perfect-item">
+                        <div class="score-label">完美控制奖励</div>
+                        <div class="score-value positive" id="score-perfect-value">+0</div>
+                    </div>
+                    
+                    <div class="score-total">
+                        <div class="score-label">本步骤得分</div>
+                        <div class="score-value final" id="score-step-total">100</div>
+                    </div>
+                </div>
+                
+                <div class="score-actions">
+                    <button id="continue-to-serving-btn" class="btn btn-large btn-success">
+                        🍽️ 进入装盘
+                    </button>
+                </div>
+            </div>
+        </div>
+
         <!-- 装盘场景 -->
         <div id="serving-screen" class="screen">
             <div class="game-controls">

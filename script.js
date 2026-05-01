@@ -1915,6 +1915,10 @@ class CookingGame {
         if (screenName === 'create-recipe') {
             this.initCreateRecipeScreen();
         }
+        
+        if (screenName === 'cooking-control') {
+            this.initCookingControlScene();
+        }
     }
     
     initKitchenScene() {
@@ -2248,6 +2252,368 @@ class CookingGame {
         const val2 = heatValues[heat2] || 0;
         
         return Math.abs(val1 - val2);
+    }
+    
+    // 烹饪控制场景初始化方法
+    initCookingControlScene() {
+        // 重置高难模式状态
+        this.currentHeat = 'medium'; // 默认选择中火
+        this.isCooking = false;
+        this.cookingElapsedTime = 0;
+        
+        if (this.timerInterval) {
+            clearInterval(this.timerInterval);
+            this.timerInterval = null;
+        }
+        
+        // 获取当前步骤配置
+        const stepIndex = this.currentStep - 1;
+        const step = this.currentRecipe.steps[stepIndex];
+        
+        // 更新菜谱信息显示
+        const dishIcon = document.getElementById('cooking-dish-icon');
+        const dishName = document.getElementById('cooking-dish-name');
+        const stepTitle = document.getElementById('cooking-step-title');
+        const stepDescription = document.getElementById('cooking-step-description');
+        
+        if (dishIcon) dishIcon.textContent = this.currentRecipe.icon;
+        if (dishName) dishName.textContent = this.currentRecipe.name;
+        if (stepTitle) stepTitle.textContent = step.title;
+        if (stepDescription) stepDescription.textContent = step.description;
+        
+        // 更新理想烹饪条件显示
+        const idealHeat = document.getElementById('cooking-ideal-heat');
+        const idealTime = document.getElementById('cooking-ideal-time');
+        const heatTolerance = document.getElementById('cooking-heat-tolerance');
+        const timeTolerance = document.getElementById('cooking-time-tolerance');
+        const targetTime = document.getElementById('cooking-target-time');
+        
+        if (idealHeat) idealHeat.textContent = this.getHeatName(step.idealHeat);
+        if (idealTime) idealTime.textContent = `${step.idealTime}秒`;
+        if (heatTolerance) heatTolerance.textContent = `±${step.heatTolerance}档`;
+        if (timeTolerance) timeTolerance.textContent = `±${step.timeTolerance}秒`;
+        
+        if (targetTime) {
+            const mins = Math.floor(step.idealTime / 60);
+            const secs = step.idealTime % 60;
+            targetTime.textContent = `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+        }
+        
+        // 重置计时器显示
+        const timerMinutes = document.getElementById('cooking-timer-minutes');
+        const timerSeconds = document.getElementById('cooking-timer-seconds');
+        
+        if (timerMinutes) timerMinutes.textContent = '00';
+        if (timerSeconds) timerSeconds.textContent = '00';
+        
+        // 更新状态面板
+        this.updateCookingStatusPanel();
+        
+        // 设置火候按钮默认选中状态
+        const heatButtons = document.querySelectorAll('.cooking-heat-btn');
+        heatButtons.forEach(btn => {
+            btn.classList.remove('selected');
+            if (btn.dataset.heat === this.currentHeat) {
+                btn.classList.add('selected');
+            }
+        });
+        
+        // 更新当前火候显示
+        const currentHeatDisplay = document.getElementById('cooking-current-heat');
+        if (currentHeatDisplay) currentHeatDisplay.textContent = this.getHeatName(this.currentHeat);
+        
+        // 重置按钮状态
+        const startBtn = document.getElementById('cooking-start-btn');
+        const endBtn = document.getElementById('cooking-end-btn');
+        
+        if (startBtn) startBtn.disabled = false;
+        if (endBtn) endBtn.disabled = true;
+        
+        // 隐藏评分结算面板
+        const scorePanel = document.getElementById('cooking-score-panel');
+        if (scorePanel) scorePanel.style.display = 'none';
+        
+        // 设置事件监听
+        this.setupCookingControlSceneEvents();
+    }
+    
+    // 设置烹饪控制场景的事件监听
+    setupCookingControlSceneEvents() {
+        // 火候按钮点击事件
+        const heatButtons = document.querySelectorAll('.cooking-heat-btn');
+        heatButtons.forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                const heat = e.currentTarget.dataset.heat;
+                this.selectCookingHeat(heat, e.currentTarget);
+            });
+        });
+        
+        // 开始烹饪按钮
+        const startBtn = document.getElementById('cooking-start-btn');
+        if (startBtn) {
+            startBtn.addEventListener('click', () => {
+                this.startCookingControl();
+            });
+        }
+        
+        // 结束烹饪按钮
+        const endBtn = document.getElementById('cooking-end-btn');
+        if (endBtn) {
+            endBtn.addEventListener('click', () => {
+                this.endCookingControl();
+            });
+        }
+        
+        // 进入装盘按钮
+        const continueBtn = document.getElementById('continue-to-serving-btn');
+        if (continueBtn) {
+            continueBtn.addEventListener('click', () => {
+                this.goToScreen('serving');
+            });
+        }
+    }
+    
+    // 选择烹饪控制场景的火候
+    selectCookingHeat(heat, element) {
+        document.querySelectorAll('.cooking-heat-btn').forEach(btn => {
+            btn.classList.remove('selected');
+        });
+        element.classList.add('selected');
+        this.currentHeat = heat;
+        
+        // 更新当前火候显示
+        const currentHeatDisplay = document.getElementById('cooking-current-heat');
+        if (currentHeatDisplay) currentHeatDisplay.textContent = this.getHeatName(heat);
+        
+        // 更新状态面板
+        this.updateCookingStatusPanel();
+        
+        this.showSuccess(`已选择${this.getHeatName(heat)}`);
+    }
+    
+    // 更新烹饪控制场景的状态面板
+    updateCookingStatusPanel() {
+        const statusText = document.getElementById('cooking-status-text');
+        const statusHeat = document.getElementById('cooking-status-heat');
+        const statusTime = document.getElementById('cooking-status-time');
+        const statusDiff = document.getElementById('cooking-status-diff');
+        
+        if (statusText) {
+            statusText.textContent = this.isCooking ? '烹饪中...' : '准备就绪';
+        }
+        
+        if (statusHeat) {
+            statusHeat.textContent = this.getHeatName(this.currentHeat);
+        }
+        
+        if (statusTime) {
+            const mins = Math.floor(this.cookingElapsedTime / 60);
+            const secs = this.cookingElapsedTime % 60;
+            statusTime.textContent = `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+        }
+        
+        if (statusDiff) {
+            if (this.isCooking && this.currentRecipe) {
+                const stepIndex = this.currentStep - 1;
+                const step = this.currentRecipe.steps[stepIndex];
+                const timeDiff = this.cookingElapsedTime - step.idealTime;
+                
+                if (timeDiff < 0) {
+                    statusDiff.textContent = `提前 ${Math.abs(timeDiff)} 秒`;
+                } else if (timeDiff > 0) {
+                    statusDiff.textContent = `超时 ${timeDiff} 秒`;
+                } else {
+                    statusDiff.textContent = '刚好';
+                }
+            } else {
+                statusDiff.textContent = '--';
+            }
+        }
+    }
+    
+    // 开始烹饪控制
+    startCookingControl() {
+        if (this.isCooking) return;
+        
+        // 检查是否选择了火候
+        if (!this.currentHeat) {
+            this.showErrorWithHint(
+                '请先选择火候！',
+                '请点击低火/中火/高火按钮选择合适的火候'
+            );
+            return;
+        }
+        
+        this.isCooking = true;
+        this.cookingStartTime = Date.now();
+        this.cookingElapsedTime = 0;
+        
+        const startBtn = document.getElementById('cooking-start-btn');
+        const endBtn = document.getElementById('cooking-end-btn');
+        
+        if (startBtn) startBtn.disabled = true;
+        if (endBtn) endBtn.disabled = false;
+        
+        // 启动计时器
+        this.timerInterval = setInterval(() => {
+            const elapsed = Math.floor((Date.now() - this.cookingStartTime) / 1000);
+            this.cookingElapsedTime = elapsed;
+            
+            // 更新计时器显示
+            const timerMinutes = document.getElementById('cooking-timer-minutes');
+            const timerSeconds = document.getElementById('cooking-timer-seconds');
+            
+            if (timerMinutes) timerMinutes.textContent = Math.floor(elapsed / 60).toString().padStart(2, '0');
+            if (timerSeconds) timerSeconds.textContent = (elapsed % 60).toString().padStart(2, '0');
+            
+            // 更新状态面板
+            this.updateCookingStatusPanel();
+        }, 1000);
+        
+        this.showSuccess('烹饪已开始！请注意控制时间和火候。');
+    }
+    
+    // 结束烹饪控制
+    endCookingControl() {
+        if (!this.isCooking) return;
+        
+        this.isCooking = false;
+        
+        // 停止计时器
+        if (this.timerInterval) {
+            clearInterval(this.timerInterval);
+            this.timerInterval = null;
+        }
+        
+        const startBtn = document.getElementById('cooking-start-btn');
+        const endBtn = document.getElementById('cooking-end-btn');
+        
+        if (startBtn) startBtn.disabled = true;
+        if (endBtn) endBtn.disabled = true;
+        
+        // 计算评分
+        const stepIndex = this.currentStep - 1;
+        const step = this.currentRecipe.steps[stepIndex];
+        
+        // 记录烹饪数据
+        const cookingRecord = {
+            stepId: this.currentStep,
+            selectedHeat: this.currentHeat,
+            actualTime: this.cookingElapsedTime,
+            idealHeat: step.idealHeat,
+            idealTime: step.idealTime,
+            heatPenalty: 0,
+            timePenalty: 0
+        };
+        
+        // 计算火候扣分
+        if (step.idealHeat && this.currentHeat !== step.idealHeat) {
+            const heatDiff = this.getHeatDifference(this.currentHeat, step.idealHeat);
+            if (heatDiff > step.heatTolerance) {
+                cookingRecord.heatPenalty = Math.min(step.maxHeatPenalty, heatDiff * 10);
+            }
+        }
+        
+        // 计算时间扣分
+        const timeDiff = Math.abs(this.cookingElapsedTime - step.idealTime);
+        if (timeDiff > step.timeTolerance) {
+            const excessTime = timeDiff - step.timeTolerance;
+            cookingRecord.timePenalty = Math.min(step.maxTimePenalty, Math.floor(excessTime / 5) * 2);
+        }
+        
+        this.stepCookingRecords.push(cookingRecord);
+        
+        // 应用扣分
+        if (cookingRecord.heatPenalty > 0) {
+            this.subtractScore(cookingRecord.heatPenalty, '火候控制不当');
+        }
+        
+        if (cookingRecord.timePenalty > 0) {
+            this.subtractScore(cookingRecord.timePenalty, '时间控制不当');
+        }
+        
+        if (cookingRecord.heatPenalty === 0 && cookingRecord.timePenalty === 0) {
+            this.addScore(5, '烹饪控制完美');
+        }
+        
+        // 显示评分结算面板
+        this.showCookingScorePanel(cookingRecord, step);
+        
+        // 更新状态面板
+        this.updateCookingStatusPanel();
+    }
+    
+    // 显示烹饪评分结算面板
+    showCookingScorePanel(cookingRecord, step) {
+        const scorePanel = document.getElementById('cooking-score-panel');
+        if (!scorePanel) return;
+        
+        // 显示评分面板
+        scorePanel.style.display = 'block';
+        
+        // 更新评分明细
+        const heatValue = document.getElementById('score-heat-value');
+        const timeValue = document.getElementById('score-time-value');
+        const perfectValue = document.getElementById('score-perfect-value');
+        const stepTotal = document.getElementById('score-step-total');
+        
+        // 火候扣分
+        if (heatValue) {
+            if (cookingRecord.heatPenalty > 0) {
+                heatValue.textContent = `-${cookingRecord.heatPenalty}`;
+                heatValue.className = 'score-value negative';
+            } else {
+                heatValue.textContent = '0';
+                heatValue.className = 'score-value';
+            }
+        }
+        
+        // 时间扣分
+        if (timeValue) {
+            if (cookingRecord.timePenalty > 0) {
+                timeValue.textContent = `-${cookingRecord.timePenalty}`;
+                timeValue.className = 'score-value negative';
+            } else {
+                timeValue.textContent = '0';
+                timeValue.className = 'score-value';
+            }
+        }
+        
+        // 完美控制奖励
+        const isPerfect = cookingRecord.heatPenalty === 0 && cookingRecord.timePenalty === 0;
+        if (perfectValue) {
+            perfectValue.textContent = isPerfect ? '+5' : '+0';
+        }
+        
+        // 本步骤得分（基础分100 + 奖励 - 扣分）
+        const stepScore = 100 + (isPerfect ? 5 : 0) - cookingRecord.heatPenalty - cookingRecord.timePenalty;
+        if (stepTotal) {
+            stepTotal.textContent = stepScore;
+        }
+        
+        // 显示提示信息
+        if (isPerfect) {
+            this.showSuccess('🎉 烹饪控制完美！火候和时间都恰到好处！');
+        } else {
+            let errorMsg = '烹饪完成！';
+            let hintMsg = '';
+            
+            if (cookingRecord.heatPenalty > 0) {
+                errorMsg += ` 火候扣${cookingRecord.heatPenalty}分。`;
+                hintMsg += `理想火候是${this.getHeatName(step.idealHeat)}，你使用了${this.getHeatName(cookingRecord.selectedHeat)}。`;
+            }
+            
+            if (cookingRecord.timePenalty > 0) {
+                errorMsg += ` 时间扣${cookingRecord.timePenalty}分。`;
+                hintMsg += `理想时间是${step.idealTime}秒，你用了${cookingRecord.actualTime}秒。`;
+            }
+            
+            if (hintMsg) {
+                this.showErrorWithHint(errorMsg, hintMsg);
+            } else {
+                this.showSuccess(errorMsg);
+            }
+        }
     }
     
     updateToolsDisplay() {
@@ -2736,6 +3102,40 @@ class CookingGame {
             
             const totalSteps = this.currentRecipe.steps.length;
             
+            // 高难模式：检查当前步骤或下一步是否需要烹饪控制
+            if (this.isHardMode) {
+                // 检查当前步骤是否需要烹饪控制
+                const currentStepIndex = this.currentStep - 1;
+                const currentStepConfig = this.currentRecipe.steps[currentStepIndex];
+                
+                // 检查下一步是否需要烹饪控制
+                let nextStepNeedsCookingControl = false;
+                let nextStepIndex = this.currentStep;
+                if (nextStepIndex < totalSteps) {
+                    const nextStep = this.currentRecipe.steps[nextStepIndex];
+                    if (nextStep.idealHeat !== null) {
+                        nextStepNeedsCookingControl = true;
+                    }
+                }
+                
+                // 如果当前步骤需要烹饪控制，或者下一步需要烹饪控制
+                if (currentStepConfig.idealHeat !== null) {
+                    // 当前步骤需要烹饪控制，跳转到烹饪控制场景
+                    this.showSuccess(`步骤 ${this.currentStep} 完成！进入烹饪控制界面。`);
+                    setTimeout(() => {
+                        this.goToScreen('cooking-control');
+                    }, 1500);
+                    return;
+                } else if (nextStepNeedsCookingControl && this.currentStep < totalSteps) {
+                    // 下一步需要烹饪控制，先进入下一步，然后在下一步检查时跳转到烹饪控制场景
+                    this.currentStep++;
+                    this.stirFryOrder = [];
+                    this.updateRecipeSteps();
+                    this.showSuccess(`步骤 ${this.currentStep - 1} 完成！进入下一步：${this.getStepTitle(this.currentStep)}`);
+                    return;
+                }
+            }
+            
             if (this.currentStep >= totalSteps) {
                 this.showSuccess(`步骤 ${this.currentStep} 完成！准备装盘上桌！`);
                 setTimeout(() => {
@@ -2746,8 +3146,21 @@ class CookingGame {
                 this.stirFryOrder = [];
                 this.updateRecipeSteps();
                 
-                // 高难模式：重置状态并更新理想条件
+                // 高难模式：检查下一步是否需要烹饪控制
                 if (this.isHardMode) {
+                    const nextStepIndex = this.currentStep - 1;
+                    const nextStep = this.currentRecipe.steps[nextStepIndex];
+                    
+                    if (nextStep.idealHeat !== null) {
+                        // 下一步需要烹饪控制，跳转到烹饪控制场景
+                        this.showSuccess(`步骤 ${this.currentStep - 1} 完成！进入烹饪控制界面。`);
+                        setTimeout(() => {
+                            this.goToScreen('cooking-control');
+                        }, 1500);
+                        return;
+                    }
+                    
+                    // 重置高难模式状态（对于不需要烹饪控制的步骤）
                     // 停止当前计时器
                     if (this.timerInterval) {
                         clearInterval(this.timerInterval);
