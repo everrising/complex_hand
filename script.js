@@ -1988,6 +1988,23 @@ class CookingGame {
         
         // 高难模式UI设置
         this.setupHardModeUI();
+        
+        // 高难模式：检查当前步骤是否需要烹饪控制
+        if (this.isHardMode && this.currentRecipe) {
+            const currentStepIndex = this.currentStep - 1;
+            if (currentStepIndex >= 0 && currentStepIndex < this.currentRecipe.steps.length) {
+                const currentStep = this.currentRecipe.steps[currentStepIndex];
+                
+                // 如果当前步骤需要烹饪控制，直接跳转到烹饪控制场景
+                if (currentStep.idealHeat !== null) {
+                    this.showSuccess('进入烹饪控制界面！');
+                    setTimeout(() => {
+                        this.goToScreen('cooking-control');
+                    }, 1000);
+                    return;
+                }
+            }
+        }
     }
     
     setupHardModeUI() {
