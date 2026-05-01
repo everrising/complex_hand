@@ -305,7 +305,7 @@ class CookingGame {
             },
             bowl: {
                 action: '打',
-                fromState: 'washed',
+                fromState: ['raw', 'washed', 'cut'],
                 toState: 'beaten'
             },
             stove: {
@@ -335,7 +335,7 @@ class CookingGame {
             },
             blender: {
                 action: '搅拌',
-                fromState: 'cut',
+                fromState: ['cut', 'beaten'],
                 toState: 'mixed'
             },
             grater: {
@@ -575,8 +575,8 @@ class CookingGame {
                 name: '清爽蔬菜沙拉',
                 icon: '🥗',
                 description: '健康美味的蔬菜沙拉',
-                requiredIngredients: ['lettuce', 'tomato', 'cucumber'],
-                requiredTools: ['sink', 'cutting_board', 'bowl'],
+                requiredIngredients: ['lettuce', 'tomato', 'cucumber', 'salad_dressing'],
+                requiredTools: ['sink', 'cutting_board', 'bowl', 'blender'],
                 steps: [
                     {
                         id: 1,
@@ -606,10 +606,36 @@ class CookingGame {
                     },
                     {
                         id: 3,
-                        title: '搅拌',
-                        description: '将切好的蔬菜放入碗中，加入沙拉酱拌匀',
+                        title: '放入碗中',
+                        description: '将切好的蔬菜放入碗中',
                         tool: 'bowl',
                         actions: ['beat_lettuce', 'beat_tomato', 'beat_cucumber'],
+                        idealHeat: null,
+                        idealTime: 20,
+                        heatTolerance: 0,
+                        timeTolerance: 10,
+                        maxHeatPenalty: 0,
+                        maxTimePenalty: 6
+                    },
+                    {
+                        id: 4,
+                        title: '加入沙拉酱',
+                        description: '将沙拉酱加入碗中',
+                        tool: 'bowl',
+                        actions: ['beat_salad_dressing'],
+                        idealHeat: null,
+                        idealTime: 10,
+                        heatTolerance: 0,
+                        timeTolerance: 5,
+                        maxHeatPenalty: 0,
+                        maxTimePenalty: 4
+                    },
+                    {
+                        id: 5,
+                        title: '搅拌均匀',
+                        description: '使用搅拌器将所有食材搅拌均匀',
+                        tool: 'blender',
+                        actions: ['beat_lettuce', 'beat_tomato', 'beat_cucumber', 'beat_salad_dressing'],
                         idealHeat: null,
                         idealTime: 25,
                         heatTolerance: 0,
@@ -893,7 +919,16 @@ class CookingGame {
     }
     
     selectRandomRecipe() {
-        const recipeKeys = Object.keys(this.recipeLibrary);
+        let recipeKeys = Object.keys(this.recipeLibrary);
+        
+        // 高难模式：只选择需要烹饪的菜谱（有 idealHeat 不为 null 的步骤）
+        if (this.isHardMode) {
+            recipeKeys = recipeKeys.filter(key => {
+                const recipe = this.recipeLibrary[key];
+                return recipe.steps.some(step => step.idealHeat !== null);
+            });
+        }
+        
         const randomKey = recipeKeys[Math.floor(Math.random() * recipeKeys.length)];
         this.currentRecipe = this.recipeLibrary[randomKey];
         this.requiredIngredients = [...this.currentRecipe.requiredIngredients];
