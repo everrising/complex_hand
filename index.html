@@ -8,16 +8,190 @@
 </head>
 <body>
     <div class="game-container">
+        <!-- 分数显示 -->
+        <div id="score-display" class="score-display">
+            <span>得分：<span id="score">0</span></span>
+            <span class="score-change" id="score-change"></span>
+        </div>
+
         <!-- 开始界面 -->
         <div id="start-screen" class="screen active">
             <h1>🍳 做饭小游戏 🍳</h1>
             <p>欢迎来到烹饪世界！</p>
             <p>让我们一起体验从买菜到做饭的全过程吧！</p>
+            
+            <!-- 游戏模式选择 -->
+            <div class="mode-selection">
+                <h3>🎮 选择游戏模式</h3>
+                <div class="mode-options">
+                    <div class="mode-option selected" data-mode="normal">
+                        <div class="mode-icon">📖</div>
+                        <div class="mode-name">经典模式</div>
+                        <div class="mode-description">按照菜谱顺序操作，做出固定菜品</div>
+                    </div>
+                    <div class="mode-option" data-mode="creative">
+                        <div class="mode-icon">🎨</div>
+                        <div class="mode-name">创意模式</div>
+                        <div class="mode-description">自由发挥，不同操作顺序做出不同菜品</div>
+                    </div>
+                    <div class="mode-option" data-mode="customer">
+                        <div class="mode-icon">👥</div>
+                        <div class="mode-name">顾客模式</div>
+                        <div class="mode-description">顾客随机点菜，必须满足他们的口味要求</div>
+                    </div>
+                    <div class="mode-option" data-mode="create-recipe">
+                        <div class="mode-icon">📝</div>
+                        <div class="mode-name">创造菜谱</div>
+                        <div class="mode-description">自己设计菜品和制作过程</div>
+                    </div>
+                    <div class="mode-option" data-mode="hard">
+                        <div class="mode-icon">🔥</div>
+                        <div class="mode-name">高难模式</div>
+                        <div class="mode-description">需要控制火候和时间，挑战真正的厨艺！</div>
+                    </div>
+                </div>
+            </div>
+            
             <button id="start-btn" class="btn">开始游戏</button>
+        </div>
+
+        <!-- 顾客点菜界面 -->
+        <div id="customer-order-screen" class="screen">
+            <h2>👥 顾客点菜</h2>
+            <div class="customer-order-container">
+                <div class="customer-card">
+                    <div class="customer-avatar" id="customer-avatar">👨</div>
+                    <div class="customer-name" id="customer-name">张先生</div>
+                </div>
+                
+                <div class="order-details">
+                    <div class="order-section">
+                        <h3>🍽️ 顾客点的菜</h3>
+                        <div class="ordered-dish" id="ordered-dish">
+                            <div class="dish-icon-large" id="ordered-dish-icon">🍳</div>
+                            <div class="dish-name-large" id="ordered-dish-name">西红柿炒鸡蛋</div>
+                        </div>
+                    </div>
+                    
+                    <div class="order-section">
+                        <h3>⚠️ 顾客的特殊要求</h3>
+                        <div class="customer-requirements" id="customer-requirements">
+                            <!-- 顾客要求会动态生成 -->
+                        </div>
+                    </div>
+                    
+                    <div class="order-warning">
+                        <p>⚠️ 注意：如果违反顾客的要求，游戏将直接失败！</p>
+                    </div>
+                </div>
+            </div>
+            
+            <button id="accept-order-btn" class="btn">接受订单，开始准备</button>
+        </div>
+
+        <!-- 失败界面 -->
+        <div id="fail-screen" class="screen">
+            <h1>😢 游戏失败！</h1>
+            
+            <div class="fail-reason">
+                <h2>失败原因</h2>
+                <p id="fail-reason-text">你违反了顾客的要求！</p>
+            </div>
+            
+            <div class="final-score">
+                <h2>🏆 最终得分</h2>
+                <div class="score-circle" id="fail-score-circle">
+                    <span id="fail-score-value">0</span>
+                    <span class="score-max">/100</span>
+                </div>
+            </div>
+            
+            <div class="game-summary" id="fail-summary">
+                <p>顾客对你的菜品不满意，请下次注意满足顾客的要求！</p>
+            </div>
+            
+            <button id="fail-restart-btn" class="btn">再玩一次</button>
+        </div>
+
+        <!-- 创造菜谱界面 -->
+        <div id="create-recipe-screen" class="screen">
+            <h2>📝 创造新菜谱</h2>
+            <p>设计你自己的独特菜品！</p>
+            
+            <div class="create-recipe-form">
+                <!-- 菜品基本信息 -->
+                <div class="recipe-section">
+                    <h3>🍽️ 菜品基本信息</h3>
+                    <div class="form-group">
+                        <label for="recipe-name">菜品名称：</label>
+                        <input type="text" id="recipe-name" placeholder="例如：我的创意炒饭" maxlength="20">
+                    </div>
+                    <div class="form-group">
+                        <label for="recipe-icon">选择图标：</label>
+                        <div class="icon-selector" id="icon-selector">
+                            <div class="icon-option selected" data-icon="🍳">🍳</div>
+                            <div class="icon-option" data-icon="🍚">🍚</div>
+                            <div class="icon-option" data-icon="🥗">🥗</div>
+                            <div class="icon-option" data-icon="🍖">🍖</div>
+                            <div class="icon-option" data-icon="🐟">🐟</div>
+                            <div class="icon-option" data-icon="🦐">🦐</div>
+                            <div class="icon-option" data-icon="🍜">🍜</div>
+                            <div class="icon-option" data-icon="🍲">🍲</div>
+                            <div class="icon-option" data-icon="🥘">🥘</div>
+                            <div class="icon-option" data-icon="🍝">🍝</div>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="recipe-description">菜品描述：</label>
+                        <textarea id="recipe-description" placeholder="描述一下这道菜的特色..." maxlength="50"></textarea>
+                    </div>
+                </div>
+
+                <!-- 选择食材 -->
+                <div class="recipe-section">
+                    <h3>🥗 选择食材（至少3种，最多6种）</h3>
+                    <p class="section-hint">点击选择你需要的食材，已选：<span id="ingredient-count">0</span>/6</p>
+                    <div class="ingredients-grid" id="ingredients-grid">
+                        <!-- 食材会通过JS动态生成 -->
+                    </div>
+                </div>
+
+                <!-- 设计步骤 -->
+                <div class="recipe-section">
+                    <h3>📋 设计制作步骤（4-5步）</h3>
+                    <p class="section-hint">每步选择一个工具和需要处理的食材</p>
+                    
+                    <div class="steps-container" id="steps-container">
+                        <!-- 步骤会通过JS动态生成 -->
+                    </div>
+                    
+                    <div class="step-controls">
+                        <button id="add-step-btn" class="btn btn-secondary">+ 添加步骤</button>
+                        <button id="remove-step-btn" class="btn btn-secondary">- 删除步骤</button>
+                    </div>
+                </div>
+
+                <!-- 已保存的菜谱 -->
+                <div class="recipe-section">
+                    <h3>💾 已保存的菜谱</h3>
+                    <div class="saved-recipes" id="saved-recipes">
+                        <p class="no-recipes">还没有保存的菜谱</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="create-recipe-controls">
+                <button id="save-recipe-btn" class="btn btn-secondary">保存菜谱</button>
+                <button id="use-recipe-btn" class="btn">使用此菜谱开始游戏</button>
+                <button id="back-to-start-btn" class="btn btn-secondary">返回开始</button>
+            </div>
         </div>
 
         <!-- 超市场景 -->
         <div id="supermarket-screen" class="screen">
+            <div class="game-controls">
+                <button id="stop-game-btn" class="btn-stop">⏹️ 停止游戏</button>
+            </div>
             <h2>🛒 超市购物</h2>
             <div class="task-info">
                 <p>任务：请为今天的午餐购买食材</p>
@@ -32,7 +206,7 @@
                 <div class="cart-area">
                     <div id="cart" class="cart">
                         <div class="cart-icon">🛒</div>
-                        <div class="cart-label">购物篮</div>
+                        <div class="cart-label">购物篮 <span class="cart-hint">(点击物品可移除)</span></div>
                         <div id="cart-items" class="cart-items"></div>
                     </div>
                     <button id="checkout-btn" class="btn checkout-btn" disabled>去结账</button>
@@ -46,6 +220,9 @@
 
         <!-- 厨房场景 -->
         <div id="kitchen-screen" class="screen">
+            <div class="game-controls">
+                <button id="stop-game-btn-kitchen" class="btn-stop">⏹️ 停止游戏</button>
+            </div>
             <h2>🍳 厨房烹饪</h2>
             
             <div class="recipe-panel">
@@ -55,14 +232,14 @@
                         <div class="step-number">1</div>
                         <div class="step-content">
                             <p class="step-title">准备食材</p>
-                            <p class="step-description">将西红柿和生菜清洗干净</p>
+                            <p class="step-description">将所有食材（西红柿、鸡蛋、生菜）清洗干净</p>
                         </div>
                     </div>
                     <div class="step" id="step-2" data-step="2">
                         <div class="step-number">2</div>
                         <div class="step-content">
                             <p class="step-title">切菜</p>
-                            <p class="step-description">将西红柿切成小块</p>
+                            <p class="step-description">将西红柿和生菜切成小块（鸡蛋不需要切）</p>
                         </div>
                     </div>
                     <div class="step" id="step-3" data-step="3">
@@ -76,7 +253,7 @@
                         <div class="step-number">4</div>
                         <div class="step-content">
                             <p class="step-title">炒菜</p>
-                            <p class="step-description">先炒鸡蛋，再炒西红柿，最后混合翻炒</p>
+                            <p class="step-description">将切好的西红柿、生菜和打好的鸡蛋依次放入锅中炒熟</p>
                         </div>
                     </div>
                     <div class="step" id="step-5" data-step="5">
@@ -117,10 +294,54 @@
                             <div class="tool-name">炉灶+锅</div>
                         </div>
                     </div>
+                    
+                    <!-- 高难模式：火候控制面板 -->
+                    <div id="heat-control" class="heat-control" style="display: none;">
+                        <h3>🔥 火候控制</h3>
+                        <div class="heat-buttons">
+                            <button class="heat-btn low" data-heat="low">低火</button>
+                            <button class="heat-btn medium" data-heat="medium">中火</button>
+                            <button class="heat-btn high" data-heat="high">高火</button>
+                        </div>
+                        <div class="current-heat">
+                            <span>当前火候：</span>
+                            <span id="current-heat-display">未设置</span>
+                        </div>
+                    </div>
+                    
+                    <!-- 高难模式：烹饪控制 -->
+                    <div id="cooking-control" class="cooking-control" style="display: none;">
+                        <h3>⏱️ 烹饪控制</h3>
+                        <div class="timer-display">
+                            <span id="timer-minutes">00</span>:<span id="timer-seconds">00</span>
+                        </div>
+                        <div class="cooking-buttons">
+                            <button id="start-cooking-btn" class="btn cooking-btn">开始烹饪</button>
+                            <button id="end-cooking-btn" class="btn cooking-btn" disabled>结束烹饪</button>
+                        </div>
+                        <div class="target-time">
+                            <span>目标时间：</span>
+                            <span id="target-time-display">--:--</span>
+                        </div>
+                    </div>
                 </div>
                 
                 <div class="work-area">
                     <h3>⚡ 操作台</h3>
+                    
+                    <!-- 高难模式：理想火候和时间提示 -->
+                    <div id="ideal-cooking-info" class="ideal-cooking-info" style="display: none;">
+                        <h4>📋 当前步骤理想条件</h4>
+                        <div class="ideal-info-item">
+                            <span>理想火候：</span>
+                            <span id="ideal-heat-display" class="ideal-value">--</span>
+                        </div>
+                        <div class="ideal-info-item">
+                            <span>理想时间：</span>
+                            <span id="ideal-time-display" class="ideal-value">--秒</span>
+                        </div>
+                    </div>
+                    
                     <div id="workspace" class="workspace">
                         <div class="workspace-placeholder">拖动物品到此处进行操作</div>
                     </div>
@@ -133,8 +354,177 @@
             </div>
         </div>
 
+        <!-- 高难模式：烹饪控制场景（单独页面） -->
+        <div id="cooking-control-screen" class="screen">
+            <div class="game-controls">
+                <button id="stop-game-btn-cooking" class="btn-stop">⏹️ 停止游戏</button>
+            </div>
+            <h2>🔥 烹饪控制（高难模式）</h2>
+            
+            <div class="cooking-control-layout">
+                <!-- 左侧：菜谱信息 -->
+                <div class="cooking-recipe-panel">
+                    <h3>📋 当前烹饪步骤</h3>
+                    <div class="cooking-step-info">
+                        <div class="cooking-dish-icon" id="cooking-dish-icon">🍳</div>
+                        <div class="cooking-dish-name" id="cooking-dish-name">西红柿炒鸡蛋</div>
+                        <div class="cooking-step-title" id="cooking-step-title">炒菜</div>
+                        <div class="cooking-step-description" id="cooking-step-description">将切好的西红柿、生菜和打好的鸡蛋依次放入锅中炒熟</div>
+                    </div>
+                </div>
+                
+                <!-- 中间：烹饪控制 -->
+                <div class="cooking-control-main">
+                    <!-- 理想烹饪条件 -->
+                    <div class="cooking-ideal-info">
+                        <h3>🎯 理想烹饪条件</h3>
+                        <div class="ideal-conditions-grid">
+                            <div class="ideal-condition-item">
+                                <div class="condition-label">理想火候</div>
+                                <div class="condition-value" id="cooking-ideal-heat">中火</div>
+                            </div>
+                            <div class="ideal-condition-item">
+                                <div class="condition-label">理想时间</div>
+                                <div class="condition-value" id="cooking-ideal-time">90秒</div>
+                            </div>
+                            <div class="ideal-condition-item">
+                                <div class="condition-label">火候容错</div>
+                                <div class="condition-value" id="cooking-heat-tolerance">±1档</div>
+                            </div>
+                            <div class="ideal-condition-item">
+                                <div class="condition-label">时间容错</div>
+                                <div class="condition-value" id="cooking-time-tolerance">±20秒</div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- 计时器显示 -->
+                    <div class="cooking-timer-area">
+                        <div class="cooking-timer-label">⏱️ 烹饪时间</div>
+                        <div class="cooking-timer-display">
+                            <span id="cooking-timer-minutes">00</span>:<span id="cooking-timer-seconds">00</span>
+                        </div>
+                        <div class="cooking-target-time">
+                            目标时间：<span id="cooking-target-time">01:30</span>
+                        </div>
+                    </div>
+                    
+                    <!-- 火候控制 -->
+                    <div class="cooking-heat-area">
+                        <h3>🔥 选择火候</h3>
+                        <div class="cooking-heat-buttons">
+                            <button class="cooking-heat-btn low" data-heat="low">
+                                <span class="heat-icon">🔵</span>
+                                <span class="heat-name">低火</span>
+                                <span class="heat-desc">慢炖</span>
+                            </button>
+                            <button class="cooking-heat-btn medium selected" data-heat="medium">
+                                <span class="heat-icon">🟡</span>
+                                <span class="heat-name">中火</span>
+                                <span class="heat-desc">普通</span>
+                            </button>
+                            <button class="cooking-heat-btn high" data-heat="high">
+                                <span class="heat-icon">🔴</span>
+                                <span class="heat-name">高火</span>
+                                <span class="heat-desc">爆炒</span>
+                            </button>
+                        </div>
+                        <div class="cooking-current-heat">
+                            当前选择：<span id="cooking-current-heat">中火</span>
+                        </div>
+                    </div>
+                    
+                    <!-- 烹饪控制按钮 -->
+                    <div class="cooking-action-buttons">
+                        <button id="cooking-start-btn" class="btn btn-large btn-success">
+                            🍳 开始烹饪
+                        </button>
+                        <button id="cooking-end-btn" class="btn btn-large btn-warning" disabled>
+                            ⏹️ 结束烹饪
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- 右侧：实时状态 -->
+                <div class="cooking-status-panel">
+                    <h3>📊 实时状态</h3>
+                    
+                    <div class="status-item">
+                        <div class="status-label">烹饪状态</div>
+                        <div class="status-value" id="cooking-status-text">准备就绪</div>
+                    </div>
+                    
+                    <div class="status-item">
+                        <div class="status-label">当前火候</div>
+                        <div class="status-value" id="cooking-status-heat">中火</div>
+                    </div>
+                    
+                    <div class="status-item">
+                        <div class="status-label">已用时间</div>
+                        <div class="status-value" id="cooking-status-time">00:00</div>
+                    </div>
+                    
+                    <div class="status-item">
+                        <div class="status-label">时间偏差</div>
+                        <div class="status-value" id="cooking-status-diff">--</div>
+                    </div>
+                    
+                    <div class="status-hint">
+                        <p>💡 提示：</p>
+                        <ul>
+                            <li>先选择合适的火候</li>
+                            <li>点击"开始烹饪"启动计时器</li>
+                            <li>在接近理想时间时点击"结束烹饪"</li>
+                            <li>火候和时间越接近理想值，得分越高</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 评分结算区域（结束烹饪后显示） -->
+            <div id="cooking-score-panel" class="cooking-score-panel" style="display: none;">
+                <h3>📋 烹饪评分结算</h3>
+                
+                <div class="score-breakdown">
+                    <div class="score-item">
+                        <div class="score-label">基础分</div>
+                        <div class="score-value positive">+100</div>
+                    </div>
+                    
+                    <div class="score-item" id="score-heat-item">
+                        <div class="score-label">火候偏差</div>
+                        <div class="score-value" id="score-heat-value">0</div>
+                    </div>
+                    
+                    <div class="score-item" id="score-time-item">
+                        <div class="score-label">时间偏差</div>
+                        <div class="score-value" id="score-time-value">0</div>
+                    </div>
+                    
+                    <div class="score-item" id="score-perfect-item">
+                        <div class="score-label">完美控制奖励</div>
+                        <div class="score-value positive" id="score-perfect-value">+0</div>
+                    </div>
+                    
+                    <div class="score-total">
+                        <div class="score-label">本步骤得分</div>
+                        <div class="score-value final" id="score-step-total">100</div>
+                    </div>
+                </div>
+                
+                <div class="score-actions">
+                    <button id="continue-to-serving-btn" class="btn btn-large btn-success">
+                        🍽️ 进入装盘
+                    </button>
+                </div>
+            </div>
+        </div>
+
         <!-- 装盘场景 -->
         <div id="serving-screen" class="screen">
+            <div class="game-controls">
+                <button id="stop-game-btn-serving" class="btn-stop">⏹️ 停止游戏</button>
+            </div>
             <h2>🍽️ 装盘上桌</h2>
             
             <div class="serving-layout">
@@ -170,15 +560,39 @@
         <!-- 完成界面 -->
         <div id="finish-screen" class="screen">
             <h1>🎉 恭喜完成！🎉</h1>
+            
+            <!-- 最终评分展示 -->
+            <div class="final-score">
+                <h2>🏆 最终得分</h2>
+                <div class="score-circle" id="final-score-circle">
+                    <span id="final-score-value">100</span>
+                    <span class="score-max">/100</span>
+                </div>
+                <div class="score-rating" id="score-rating">⭐⭐⭐ 优秀！</div>
+            </div>
+            
+            <!-- 菜品展示 -->
             <div class="dish-presentation">
                 <div class="final-dish">
-                    <div class="dish-icon">🍳</div>
-                    <div class="dish-name">西红柿炒鸡蛋</div>
+                    <div class="dish-icon" id="final-dish-icon">🍳</div>
+                    <div class="dish-name" id="final-dish-name">西红柿炒鸡蛋</div>
                 </div>
             </div>
-            <p>你成功完成了今天的午餐！</p>
-            <p>感谢体验做饭小游戏！</p>
+            
+            <!-- 游戏总结 -->
+            <div class="game-summary" id="game-summary">
+                <p>你成功完成了今天的午餐！</p>
+                <p>感谢体验做饭小游戏！</p>
+            </div>
+            
             <button id="restart-btn" class="btn">再玩一次</button>
+        </div>
+
+        <!-- 顶部错误提示栏 -->
+        <div id="top-error-bar" class="top-error-bar">
+            <div class="error-header">⚠️ 操作错误！</div>
+            <div class="error-details" id="error-details"></div>
+            <div class="correct-action" id="correct-action"></div>
         </div>
 
         <!-- 错误提示 -->
