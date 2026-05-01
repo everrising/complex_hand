@@ -44,6 +44,11 @@
                         <div class="mode-name">创造菜谱</div>
                         <div class="mode-description">自己设计菜品和制作过程</div>
                     </div>
+                    <div class="mode-option" data-mode="hard">
+                        <div class="mode-icon">🔥</div>
+                        <div class="mode-name">高难模式</div>
+                        <div class="mode-description">需要控制火候和时间，挑战真正的厨艺！</div>
+                    </div>
                 </div>
             </div>
             
@@ -289,10 +294,54 @@
                             <div class="tool-name">炉灶+锅</div>
                         </div>
                     </div>
+                    
+                    <!-- 高难模式：火候控制面板 -->
+                    <div id="heat-control" class="heat-control" style="display: none;">
+                        <h3>🔥 火候控制</h3>
+                        <div class="heat-buttons">
+                            <button class="heat-btn low" data-heat="low">低火</button>
+                            <button class="heat-btn medium" data-heat="medium">中火</button>
+                            <button class="heat-btn high" data-heat="high">高火</button>
+                        </div>
+                        <div class="current-heat">
+                            <span>当前火候：</span>
+                            <span id="current-heat-display">未设置</span>
+                        </div>
+                    </div>
+                    
+                    <!-- 高难模式：烹饪控制 -->
+                    <div id="cooking-control" class="cooking-control" style="display: none;">
+                        <h3>⏱️ 烹饪控制</h3>
+                        <div class="timer-display">
+                            <span id="timer-minutes">00</span>:<span id="timer-seconds">00</span>
+                        </div>
+                        <div class="cooking-buttons">
+                            <button id="start-cooking-btn" class="btn cooking-btn">开始烹饪</button>
+                            <button id="end-cooking-btn" class="btn cooking-btn" disabled>结束烹饪</button>
+                        </div>
+                        <div class="target-time">
+                            <span>目标时间：</span>
+                            <span id="target-time-display">--:--</span>
+                        </div>
+                    </div>
                 </div>
                 
                 <div class="work-area">
                     <h3>⚡ 操作台</h3>
+                    
+                    <!-- 高难模式：理想火候和时间提示 -->
+                    <div id="ideal-cooking-info" class="ideal-cooking-info" style="display: none;">
+                        <h4>📋 当前步骤理想条件</h4>
+                        <div class="ideal-info-item">
+                            <span>理想火候：</span>
+                            <span id="ideal-heat-display" class="ideal-value">--</span>
+                        </div>
+                        <div class="ideal-info-item">
+                            <span>理想时间：</span>
+                            <span id="ideal-time-display" class="ideal-value">--秒</span>
+                        </div>
+                    </div>
+                    
                     <div id="workspace" class="workspace">
                         <div class="workspace-placeholder">拖动物品到此处进行操作</div>
                     </div>

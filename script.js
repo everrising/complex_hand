@@ -16,10 +16,21 @@ class CookingGame {
         this.wrongActions = 0;
         
         // 游戏模式
-        this.gameMode = 'normal'; // normal, creative, customer
+        this.gameMode = 'normal'; // normal, creative, customer, hard
         
         // 创意模式 - 操作历史
         this.operationHistory = [];
+        
+        // 高难模式相关
+        this.isHardMode = false;
+        this.currentHeat = null; // null, 'low', 'medium', 'high'
+        this.isCooking = false;
+        this.cookingStartTime = 0;
+        this.cookingElapsedTime = 0;
+        this.timerInterval = null;
+        
+        // 高难模式 - 每个步骤的烹饪记录
+        this.stepCookingRecords = []; // [{stepId, selectedHeat, actualTime, idealHeat, idealTime, heatPenalty, timePenalty}]
         
         // 顾客模式相关
         this.currentCustomer = null;
@@ -374,7 +385,13 @@ class CookingGame {
                         title: '准备食材',
                         description: '将所有食材（西红柿、鸡蛋、生菜）清洗干净',
                         tool: 'sink',
-                        actions: ['wash_tomato', 'wash_egg', 'wash_lettuce']
+                        actions: ['wash_tomato', 'wash_egg', 'wash_lettuce'],
+                        idealHeat: null,
+                        idealTime: 30,
+                        heatTolerance: 0,
+                        timeTolerance: 15,
+                        maxHeatPenalty: 0,
+                        maxTimePenalty: 10
                     },
                     {
                         id: 2,
@@ -382,21 +399,39 @@ class CookingGame {
                         description: '将西红柿和生菜切成小块（鸡蛋不需要切）',
                         tool: 'cutting_board',
                         actions: ['cut_tomato', 'cut_lettuce'],
-                        exclude: ['egg']
+                        exclude: ['egg'],
+                        idealHeat: null,
+                        idealTime: 45,
+                        heatTolerance: 0,
+                        timeTolerance: 20,
+                        maxHeatPenalty: 0,
+                        maxTimePenalty: 10
                     },
                     {
                         id: 3,
                         title: '打鸡蛋',
                         description: '将鸡蛋打入碗中并搅拌均匀',
                         tool: 'bowl',
-                        actions: ['beat_egg']
+                        actions: ['beat_egg'],
+                        idealHeat: null,
+                        idealTime: 20,
+                        heatTolerance: 0,
+                        timeTolerance: 10,
+                        maxHeatPenalty: 0,
+                        maxTimePenalty: 8
                     },
                     {
                         id: 4,
                         title: '炒菜',
                         description: '按顺序放入锅中炒熟：西红柿 → 生菜 → 鸡蛋',
                         tool: 'stove',
-                        order: ['tomato', 'lettuce', 'egg']
+                        order: ['tomato', 'lettuce', 'egg'],
+                        idealHeat: 'medium',
+                        idealTime: 90,
+                        heatTolerance: 1,
+                        timeTolerance: 20,
+                        maxHeatPenalty: 20,
+                        maxTimePenalty: 25
                     }
                 ],
                 creativeVariants: {
@@ -458,7 +493,13 @@ class CookingGame {
                         title: '准备食材',
                         description: '将米饭、鸡蛋、胡萝卜、葱清洗干净',
                         tool: 'sink',
-                        actions: ['wash_rice', 'wash_egg', 'wash_carrot', 'wash_green_onion']
+                        actions: ['wash_rice', 'wash_egg', 'wash_carrot', 'wash_green_onion'],
+                        idealHeat: null,
+                        idealTime: 40,
+                        heatTolerance: 0,
+                        timeTolerance: 20,
+                        maxHeatPenalty: 0,
+                        maxTimePenalty: 10
                     },
                     {
                         id: 2,
@@ -466,28 +507,52 @@ class CookingGame {
                         description: '将胡萝卜和葱切成小丁',
                         tool: 'cutting_board',
                         actions: ['cut_carrot', 'cut_green_onion'],
-                        exclude: ['rice', 'egg']
+                        exclude: ['rice', 'egg'],
+                        idealHeat: null,
+                        idealTime: 50,
+                        heatTolerance: 0,
+                        timeTolerance: 25,
+                        maxHeatPenalty: 0,
+                        maxTimePenalty: 10
                     },
                     {
                         id: 3,
                         title: '打鸡蛋',
                         description: '将鸡蛋打入碗中并搅拌均匀',
                         tool: 'bowl',
-                        actions: ['beat_egg']
+                        actions: ['beat_egg'],
+                        idealHeat: null,
+                        idealTime: 20,
+                        heatTolerance: 0,
+                        timeTolerance: 10,
+                        maxHeatPenalty: 0,
+                        maxTimePenalty: 8
                     },
                     {
                         id: 4,
                         title: '煮饭',
                         description: '用电饭煲将米饭煮熟',
                         tool: 'rice_cooker',
-                        actions: ['cook_rice']
+                        actions: ['cook_rice'],
+                        idealHeat: 'medium',
+                        idealTime: 120,
+                        heatTolerance: 1,
+                        timeTolerance: 30,
+                        maxHeatPenalty: 15,
+                        maxTimePenalty: 20
                     },
                     {
                         id: 5,
                         title: '炒饭',
                         description: '按顺序放入锅中翻炒：鸡蛋 → 米饭 → 胡萝卜 → 葱',
                         tool: 'stove',
-                        order: ['egg', 'rice', 'carrot', 'green_onion']
+                        order: ['egg', 'rice', 'carrot', 'green_onion'],
+                        idealHeat: 'high',
+                        idealTime: 100,
+                        heatTolerance: 1,
+                        timeTolerance: 25,
+                        maxHeatPenalty: 20,
+                        maxTimePenalty: 25
                     }
                 ],
                 creativeVariants: {
@@ -518,21 +583,39 @@ class CookingGame {
                         title: '准备食材',
                         description: '将生菜、西红柿、黄瓜清洗干净',
                         tool: 'sink',
-                        actions: ['wash_lettuce', 'wash_tomato', 'wash_cucumber']
+                        actions: ['wash_lettuce', 'wash_tomato', 'wash_cucumber'],
+                        idealHeat: null,
+                        idealTime: 35,
+                        heatTolerance: 0,
+                        timeTolerance: 15,
+                        maxHeatPenalty: 0,
+                        maxTimePenalty: 8
                     },
                     {
                         id: 2,
                         title: '切菜',
                         description: '将所有蔬菜切成适合的大小',
                         tool: 'cutting_board',
-                        actions: ['cut_lettuce', 'cut_tomato', 'cut_cucumber']
+                        actions: ['cut_lettuce', 'cut_tomato', 'cut_cucumber'],
+                        idealHeat: null,
+                        idealTime: 60,
+                        heatTolerance: 0,
+                        timeTolerance: 25,
+                        maxHeatPenalty: 0,
+                        maxTimePenalty: 12
                     },
                     {
                         id: 3,
                         title: '搅拌',
                         description: '将切好的蔬菜放入碗中，加入沙拉酱拌匀',
                         tool: 'bowl',
-                        actions: ['beat_lettuce', 'beat_tomato', 'beat_cucumber']
+                        actions: ['beat_lettuce', 'beat_tomato', 'beat_cucumber'],
+                        idealHeat: null,
+                        idealTime: 25,
+                        heatTolerance: 0,
+                        timeTolerance: 12,
+                        maxHeatPenalty: 0,
+                        maxTimePenalty: 8
                     }
                 ],
                 creativeVariants: {
@@ -562,28 +645,52 @@ class CookingGame {
                         title: '准备食材',
                         description: '将五花肉、土豆、胡萝卜、葱、姜清洗干净',
                         tool: 'sink',
-                        actions: ['wash_pork', 'wash_potato', 'wash_carrot', 'wash_green_onion', 'wash_ginger']
+                        actions: ['wash_pork', 'wash_potato', 'wash_carrot', 'wash_green_onion', 'wash_ginger'],
+                        idealHeat: null,
+                        idealTime: 50,
+                        heatTolerance: 0,
+                        timeTolerance: 20,
+                        maxHeatPenalty: 0,
+                        maxTimePenalty: 10
                     },
                     {
                         id: 2,
                         title: '切菜',
                         description: '将五花肉、土豆、胡萝卜切成块，葱姜切末',
                         tool: 'cutting_board',
-                        actions: ['cut_pork', 'cut_potato', 'cut_carrot', 'cut_green_onion', 'cut_ginger']
+                        actions: ['cut_pork', 'cut_potato', 'cut_carrot', 'cut_green_onion', 'cut_ginger'],
+                        idealHeat: null,
+                        idealTime: 70,
+                        heatTolerance: 0,
+                        timeTolerance: 30,
+                        maxHeatPenalty: 0,
+                        maxTimePenalty: 12
                     },
                     {
                         id: 3,
                         title: '焯水',
                         description: '将五花肉放入锅中焯水去血沫',
                         tool: 'stove',
-                        actions: ['wash_pork']
+                        actions: ['wash_pork'],
+                        idealHeat: 'high',
+                        idealTime: 60,
+                        heatTolerance: 1,
+                        timeTolerance: 15,
+                        maxHeatPenalty: 15,
+                        maxTimePenalty: 15
                     },
                     {
                         id: 4,
                         title: '炖煮',
                         description: '将所有食材放入压力锅中，加入调料炖煮',
                         tool: 'pressure_cooker',
-                        actions: ['wash_pork', 'wash_potato', 'wash_carrot', 'wash_green_onion', 'wash_ginger']
+                        actions: ['wash_pork', 'wash_potato', 'wash_carrot', 'wash_green_onion', 'wash_ginger'],
+                        idealHeat: 'low',
+                        idealTime: 180,
+                        heatTolerance: 1,
+                        timeTolerance: 40,
+                        maxHeatPenalty: 25,
+                        maxTimePenalty: 30
                     }
                 ],
                 creativeVariants: {
@@ -613,28 +720,52 @@ class CookingGame {
                         title: '准备食材',
                         description: '将鱼、葱、姜清洗干净',
                         tool: 'sink',
-                        actions: ['wash_fish', 'wash_green_onion', 'wash_ginger']
+                        actions: ['wash_fish', 'wash_green_onion', 'wash_ginger'],
+                        idealHeat: null,
+                        idealTime: 30,
+                        heatTolerance: 0,
+                        timeTolerance: 15,
+                        maxHeatPenalty: 0,
+                        maxTimePenalty: 8
                     },
                     {
                         id: 2,
                         title: '切配菜',
                         description: '将葱切成段，姜切成片和丝',
                         tool: 'cutting_board',
-                        actions: ['cut_green_onion', 'cut_ginger']
+                        actions: ['cut_green_onion', 'cut_ginger'],
+                        idealHeat: null,
+                        idealTime: 40,
+                        heatTolerance: 0,
+                        timeTolerance: 20,
+                        maxHeatPenalty: 0,
+                        maxTimePenalty: 10
                     },
                     {
                         id: 3,
                         title: '腌制',
                         description: '在鱼身上放姜片、葱段，淋上料酒腌制',
                         tool: 'bowl',
-                        actions: ['wash_fish']
+                        actions: ['wash_fish'],
+                        idealHeat: null,
+                        idealTime: 30,
+                        heatTolerance: 0,
+                        timeTolerance: 15,
+                        maxHeatPenalty: 0,
+                        maxTimePenalty: 8
                     },
                     {
                         id: 4,
                         title: '清蒸',
                         description: '将鱼放入蒸锅中蒸熟',
                         tool: 'steamer',
-                        actions: ['wash_fish', 'wash_green_onion', 'wash_ginger']
+                        actions: ['wash_fish', 'wash_green_onion', 'wash_ginger'],
+                        idealHeat: 'medium',
+                        idealTime: 150,
+                        heatTolerance: 1,
+                        timeTolerance: 30,
+                        maxHeatPenalty: 25,
+                        maxTimePenalty: 30
                     }
                 ],
                 creativeVariants: {
@@ -663,35 +794,65 @@ class CookingGame {
                         title: '准备食材',
                         description: '将虾、葱、姜、鸡蛋清洗干净',
                         tool: 'sink',
-                        actions: ['wash_shrimp', 'wash_green_onion', 'wash_ginger', 'wash_egg']
+                        actions: ['wash_shrimp', 'wash_green_onion', 'wash_ginger', 'wash_egg'],
+                        idealHeat: null,
+                        idealTime: 40,
+                        heatTolerance: 0,
+                        timeTolerance: 15,
+                        maxHeatPenalty: 0,
+                        maxTimePenalty: 8
                     },
                     {
                         id: 2,
                         title: '切配菜',
                         description: '将葱切成葱花，姜切成末',
                         tool: 'cutting_board',
-                        actions: ['cut_green_onion', 'cut_ginger']
+                        actions: ['cut_green_onion', 'cut_ginger'],
+                        idealHeat: null,
+                        idealTime: 35,
+                        heatTolerance: 0,
+                        timeTolerance: 15,
+                        maxHeatPenalty: 0,
+                        maxTimePenalty: 8
                     },
                     {
                         id: 3,
                         title: '调蛋清',
                         description: '将鸡蛋打入碗中，用打蛋器分离蛋清',
                         tool: 'bowl',
-                        actions: ['beat_egg']
+                        actions: ['beat_egg'],
+                        idealHeat: null,
+                        idealTime: 25,
+                        heatTolerance: 0,
+                        timeTolerance: 10,
+                        maxHeatPenalty: 0,
+                        maxTimePenalty: 8
                     },
                     {
                         id: 4,
                         title: '腌制虾仁',
                         description: '将虾仁放入蛋清中腌制',
                         tool: 'bowl',
-                        actions: ['marinate_shrimp']
+                        actions: ['marinate_shrimp'],
+                        idealHeat: null,
+                        idealTime: 30,
+                        heatTolerance: 0,
+                        timeTolerance: 12,
+                        maxHeatPenalty: 0,
+                        maxTimePenalty: 8
                     },
                     {
                         id: 5,
                         title: '炒制',
                         description: '按顺序放入锅中翻炒：虾仁 → 鸡蛋 → 葱 → 姜',
                         tool: 'stove',
-                        order: ['shrimp', 'egg', 'green_onion', 'ginger']
+                        order: ['shrimp', 'egg', 'green_onion', 'ginger'],
+                        idealHeat: 'high',
+                        idealTime: 80,
+                        heatTolerance: 1,
+                        timeTolerance: 20,
+                        maxHeatPenalty: 20,
+                        maxTimePenalty: 25
                     }
                 ],
                 creativeVariants: {
@@ -1368,6 +1529,7 @@ class CookingGame {
         });
         element.classList.add('selected');
         this.gameMode = mode;
+        this.isHardMode = mode === 'hard';
         
         let modeName = '';
         switch (mode) {
@@ -1382,6 +1544,9 @@ class CookingGame {
                 break;
             case 'create-recipe':
                 modeName = '创造菜谱模式';
+                break;
+            case 'hard':
+                modeName = '高难模式';
                 break;
             default:
                 modeName = '未知模式';
@@ -1799,12 +1964,290 @@ class CookingGame {
         this.operationHistory = [];
         this.stirFryOrder = [];
         
+        // 高难模式初始化
+        this.currentHeat = null;
+        this.isCooking = false;
+        this.cookingElapsedTime = 0;
+        this.stepCookingRecords = [];
+        
+        if (this.timerInterval) {
+            clearInterval(this.timerInterval);
+            this.timerInterval = null;
+        }
+        
         this.updateRecipePanel();
         
         this.selectedTool = null;
         document.querySelectorAll('.tool').forEach(tool => {
             tool.classList.remove('selected');
         });
+        
+        // 高难模式UI设置
+        this.setupHardModeUI();
+    }
+    
+    setupHardModeUI() {
+        const heatControl = document.getElementById('heat-control');
+        const cookingControl = document.getElementById('cooking-control');
+        const idealCookingInfo = document.getElementById('ideal-cooking-info');
+        
+        if (!this.isHardMode) {
+            if (heatControl) heatControl.style.display = 'none';
+            if (cookingControl) cookingControl.style.display = 'none';
+            if (idealCookingInfo) idealCookingInfo.style.display = 'none';
+            return;
+        }
+        
+        // 显示高难模式UI
+        if (heatControl) heatControl.style.display = 'block';
+        if (cookingControl) cookingControl.style.display = 'block';
+        if (idealCookingInfo) idealCookingInfo.style.display = 'block';
+        
+        // 重置火候按钮状态
+        document.querySelectorAll('.heat-btn').forEach(btn => {
+            btn.classList.remove('selected');
+        });
+        
+        // 更新当前火候显示
+        this.updateCurrentHeatDisplay();
+        
+        // 更新计时器显示
+        this.updateTimerDisplay(0);
+        
+        // 更新当前步骤的理想条件
+        this.updateIdealCookingInfo();
+        
+        // 设置按钮状态
+        const startBtn = document.getElementById('start-cooking-btn');
+        const endBtn = document.getElementById('end-cooking-btn');
+        if (startBtn) startBtn.disabled = false;
+        if (endBtn) endBtn.disabled = true;
+        
+        // 设置火候按钮事件监听
+        this.setupHeatControlEvents();
+        
+        // 设置烹饪控制按钮事件监听
+        this.setupCookingControlEvents();
+    }
+    
+    setupHeatControlEvents() {
+        document.querySelectorAll('.heat-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                const heat = e.currentTarget.dataset.heat;
+                this.selectHeat(heat, e.currentTarget);
+            });
+        });
+    }
+    
+    setupCookingControlEvents() {
+        const startBtn = document.getElementById('start-cooking-btn');
+        const endBtn = document.getElementById('end-cooking-btn');
+        
+        if (startBtn) {
+            startBtn.addEventListener('click', () => {
+                this.startCooking();
+            });
+        }
+        
+        if (endBtn) {
+            endBtn.addEventListener('click', () => {
+                this.endCooking();
+            });
+        }
+    }
+    
+    selectHeat(heat, element) {
+        document.querySelectorAll('.heat-btn').forEach(btn => {
+            btn.classList.remove('selected');
+        });
+        element.classList.add('selected');
+        this.currentHeat = heat;
+        
+        this.updateCurrentHeatDisplay();
+        this.showSuccess(`已选择${this.getHeatName(heat)}`);
+    }
+    
+    getHeatName(heat) {
+        const heatNames = {
+            'low': '低火',
+            'medium': '中火',
+            'high': '高火'
+        };
+        return heatNames[heat] || '未知';
+    }
+    
+    updateCurrentHeatDisplay() {
+        const display = document.getElementById('current-heat-display');
+        if (display) {
+            if (this.currentHeat) {
+                display.textContent = this.getHeatName(this.currentHeat);
+            } else {
+                display.textContent = '未设置';
+            }
+        }
+    }
+    
+    updateTimerDisplay(seconds) {
+        const minutesEl = document.getElementById('timer-minutes');
+        const secondsEl = document.getElementById('timer-seconds');
+        
+        const mins = Math.floor(seconds / 60);
+        const secs = seconds % 60;
+        
+        if (minutesEl) minutesEl.textContent = mins.toString().padStart(2, '0');
+        if (secondsEl) secondsEl.textContent = secs.toString().padStart(2, '0');
+    }
+    
+    updateIdealCookingInfo() {
+        if (!this.currentRecipe || !this.isHardMode) return;
+        
+        const stepIndex = this.currentStep - 1;
+        if (stepIndex >= this.currentRecipe.steps.length) return;
+        
+        const step = this.currentRecipe.steps[stepIndex];
+        const heatDisplay = document.getElementById('ideal-heat-display');
+        const timeDisplay = document.getElementById('ideal-time-display');
+        const targetTimeDisplay = document.getElementById('target-time-display');
+        
+        if (step.idealHeat) {
+            if (heatDisplay) heatDisplay.textContent = this.getHeatName(step.idealHeat);
+        } else {
+            if (heatDisplay) heatDisplay.textContent = '无需控制';
+        }
+        
+        if (timeDisplay) timeDisplay.textContent = `${step.idealTime}秒`;
+        
+        if (targetTimeDisplay) {
+            const mins = Math.floor(step.idealTime / 60);
+            const secs = step.idealTime % 60;
+            targetTimeDisplay.textContent = `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+        }
+    }
+    
+    startCooking() {
+        if (this.isCooking) return;
+        
+        // 检查是否选择了工具
+        if (!this.selectedTool) {
+            this.showErrorWithHint(
+                '请先选择一个厨房工具！',
+                '在高难模式中，需要先选择工具才能开始烹饪'
+            );
+            return;
+        }
+        
+        // 检查是否需要选择火候
+        const stepIndex = this.currentStep - 1;
+        const step = this.currentRecipe.steps[stepIndex];
+        
+        if (step.idealHeat && !this.currentHeat) {
+            this.showErrorWithHint(
+                '请先选择火候！',
+                `当前步骤需要使用${this.getHeatName(step.idealHeat)}，请点击火候按钮进行选择`
+            );
+            return;
+        }
+        
+        this.isCooking = true;
+        this.cookingStartTime = Date.now();
+        
+        const startBtn = document.getElementById('start-cooking-btn');
+        const endBtn = document.getElementById('end-cooking-btn');
+        
+        if (startBtn) startBtn.disabled = true;
+        if (endBtn) endBtn.disabled = false;
+        
+        // 启动计时器
+        this.timerInterval = setInterval(() => {
+            const elapsed = Math.floor((Date.now() - this.cookingStartTime) / 1000);
+            this.cookingElapsedTime = elapsed;
+            this.updateTimerDisplay(elapsed);
+        }, 1000);
+        
+        this.showSuccess('烹饪已开始！请注意控制时间和火候。');
+    }
+    
+    endCooking() {
+        if (!this.isCooking) return;
+        
+        this.isCooking = false;
+        
+        // 停止计时器
+        if (this.timerInterval) {
+            clearInterval(this.timerInterval);
+            this.timerInterval = null;
+        }
+        
+        const startBtn = document.getElementById('start-cooking-btn');
+        const endBtn = document.getElementById('end-cooking-btn');
+        
+        if (startBtn) startBtn.disabled = false;
+        if (endBtn) endBtn.disabled = true;
+        
+        // 记录烹饪数据
+        const stepIndex = this.currentStep - 1;
+        const step = this.currentRecipe.steps[stepIndex];
+        
+        const cookingRecord = {
+            stepId: this.currentStep,
+            selectedHeat: this.currentHeat,
+            actualTime: this.cookingElapsedTime,
+            idealHeat: step.idealHeat,
+            idealTime: step.idealTime,
+            heatPenalty: 0,
+            timePenalty: 0
+        };
+        
+        // 计算扣分
+        if (step.idealHeat && this.currentHeat !== step.idealHeat) {
+            const heatDiff = this.getHeatDifference(this.currentHeat, step.idealHeat);
+            if (heatDiff > step.heatTolerance) {
+                cookingRecord.heatPenalty = Math.min(step.maxHeatPenalty, heatDiff * 10);
+            }
+        }
+        
+        const timeDiff = Math.abs(this.cookingElapsedTime - step.idealTime);
+        if (timeDiff > step.timeTolerance) {
+            const excessTime = timeDiff - step.timeTolerance;
+            cookingRecord.timePenalty = Math.min(step.maxTimePenalty, Math.floor(excessTime / 5) * 2);
+        }
+        
+        this.stepCookingRecords.push(cookingRecord);
+        
+        // 应用扣分
+        if (cookingRecord.heatPenalty > 0) {
+            this.subtractScore(cookingRecord.heatPenalty, '火候控制不当');
+            this.showErrorWithHint(
+                `火候控制不当！扣${cookingRecord.heatPenalty}分`,
+                `理想火候是${this.getHeatName(step.idealHeat)}，你使用了${this.getHeatName(this.currentHeat)}`
+            );
+        }
+        
+        if (cookingRecord.timePenalty > 0) {
+            this.subtractScore(cookingRecord.timePenalty, '时间控制不当');
+            this.showErrorWithHint(
+                `时间控制不当！扣${cookingRecord.timePenalty}分`,
+                `理想时间是${step.idealTime}秒，你用了${this.cookingElapsedTime}秒`
+            );
+        }
+        
+        if (cookingRecord.heatPenalty === 0 && cookingRecord.timePenalty === 0) {
+            this.addScore(5, '烹饪控制完美');
+            this.showSuccess('🎉 烹饪控制完美！火候和时间都恰到好处！');
+        }
+    }
+    
+    getHeatDifference(heat1, heat2) {
+        const heatValues = {
+            'low': 1,
+            'medium': 2,
+            'high': 3
+        };
+        
+        const val1 = heatValues[heat1] || 0;
+        const val2 = heatValues[heat2] || 0;
+        
+        return Math.abs(val1 - val2);
     }
     
     updateToolsDisplay() {
@@ -2302,6 +2745,35 @@ class CookingGame {
                 this.currentStep++;
                 this.stirFryOrder = [];
                 this.updateRecipeSteps();
+                
+                // 高难模式：重置状态并更新理想条件
+                if (this.isHardMode) {
+                    // 停止当前计时器
+                    if (this.timerInterval) {
+                        clearInterval(this.timerInterval);
+                        this.timerInterval = null;
+                    }
+                    
+                    // 重置火候和计时器
+                    this.currentHeat = null;
+                    this.isCooking = false;
+                    this.cookingElapsedTime = 0;
+                    
+                    // 更新UI
+                    document.querySelectorAll('.heat-btn').forEach(btn => {
+                        btn.classList.remove('selected');
+                    });
+                    this.updateCurrentHeatDisplay();
+                    this.updateTimerDisplay(0);
+                    this.updateIdealCookingInfo();
+                    
+                    // 重置按钮状态
+                    const startBtn = document.getElementById('start-cooking-btn');
+                    const endBtn = document.getElementById('end-cooking-btn');
+                    if (startBtn) startBtn.disabled = false;
+                    if (endBtn) endBtn.disabled = true;
+                }
+                
                 this.showSuccess(`步骤 ${this.currentStep - 1} 完成！进入下一步：${this.getStepTitle(this.currentStep)}`);
             }
         }
@@ -2663,32 +3135,96 @@ class CookingGame {
         let rating = '';
         let summary = '';
         
-        if (this.score >= 90) {
-            rating = '⭐⭐⭐ 完美！';
-            summary = '太棒了！你是一个出色的厨师！所有操作都完美无瑕！';
-        } else if (this.score >= 70) {
-            rating = '⭐⭐ 优秀！';
-            summary = '做得很好！虽然有一些小失误，但整体表现出色！';
-        } else if (this.score >= 50) {
-            rating = '⭐ 良好';
-            summary = '还不错！多加练习会做得更好！';
+        // 高难模式特殊评分逻辑
+        if (this.isHardMode) {
+            if (this.score >= 95) {
+                rating = '⭐⭐⭐⭐⭐ 厨艺大师！';
+                summary = '完美！你是真正的厨艺大师！火候和时间控制都恰到好处！';
+            } else if (this.score >= 85) {
+                rating = '⭐⭐⭐⭐ 优秀厨师！';
+                summary = '非常棒！火候和时间控制都很出色，只有一些小瑕疵！';
+            } else if (this.score >= 70) {
+                rating = '⭐⭐⭐ 熟练厨师';
+                summary = '做得不错！火候和时间控制基本合格，继续努力！';
+            } else if (this.score >= 50) {
+                rating = '⭐⭐ 初级厨师';
+                summary = '还需要多加练习！火候和时间控制需要改进。';
+            } else {
+                rating = '⭐ 新手厨师';
+                summary = '别灰心！多练习火候和时间控制，下次会更好！';
+            }
         } else {
-            rating = '💪 继续努力';
-            summary = '别灰心！多看看菜谱，下次一定能做得更好！';
+            if (this.score >= 90) {
+                rating = '⭐⭐⭐ 完美！';
+                summary = '太棒了！你是一个出色的厨师！所有操作都完美无瑕！';
+            } else if (this.score >= 70) {
+                rating = '⭐⭐ 优秀！';
+                summary = '做得很好！虽然有一些小失误，但整体表现出色！';
+            } else if (this.score >= 50) {
+                rating = '⭐ 良好';
+                summary = '还不错！多加练习会做得更好！';
+            } else {
+                rating = '💪 继续努力';
+                summary = '别灰心！多看看菜谱，下次一定能做得更好！';
+            }
         }
         
         document.getElementById('score-rating').textContent = rating;
         
         const gameSummary = document.getElementById('game-summary');
-        gameSummary.innerHTML = `
-            <p>${summary}</p>
-            <p style="margin-top: 10px; font-size: 0.9rem; color: #15803d;">
-                📊 统计：正确操作 ${this.correctActions} 次 | 错误操作 ${this.wrongActions} 次
-            </p>
-            <p style="margin-top: 5px; font-size: 0.9rem; color: #15803d;">
-                🍽️ 菜品：${finalDish.name} - ${finalDish.description}
-            </p>
-        `;
+        
+        let summaryHtml = `<p>${summary}</p>`;
+        summaryHtml += `<p style="margin-top: 10px; font-size: 0.9rem; color: #15803d;">
+            📊 统计：正确操作 ${this.correctActions} 次 | 错误操作 ${this.wrongActions} 次
+        </p>`;
+        summaryHtml += `<p style="margin-top: 5px; font-size: 0.9rem; color: #15803d;">
+            🍽️ 菜品：${finalDish.name} - ${finalDish.description}
+        </p>`;
+        
+        // 高难模式添加详细统计
+        if (this.isHardMode && this.stepCookingRecords.length > 0) {
+            summaryHtml += `<div style="margin-top: 15px; padding: 10px; background: #f0fdf4; border-radius: 8px;">
+                <h4 style="margin-bottom: 10px; color: #166534;">🔥 高难模式烹饪统计</h4>`;
+            
+            let totalHeatPenalty = 0;
+            let totalTimePenalty = 0;
+            let perfectSteps = 0;
+            
+            this.stepCookingRecords.forEach(record => {
+                totalHeatPenalty += record.heatPenalty;
+                totalTimePenalty += record.timePenalty;
+                
+                if (record.heatPenalty === 0 && record.timePenalty === 0) {
+                    perfectSteps++;
+                }
+                
+                const stepTitle = this.getStepTitle(record.stepId) || `步骤${record.stepId}`;
+                const heatStatus = record.heatPenalty > 0 
+                    ? `❌ 偏差（扣${record.heatPenalty}分）` 
+                    : '✅ 完美';
+                const timeStatus = record.timePenalty > 0 
+                    ? `❌ 偏差（扣${record.timePenalty}分）` 
+                    : '✅ 完美';
+                
+                summaryHtml += `<div style="margin-bottom: 8px; padding: 8px; background: white; border-radius: 5px;">
+                    <strong>${stepTitle}</strong><br>
+                    <span style="font-size: 0.85rem; color: #4a5568;">
+                        火候：${heatStatus} | 时间：${timeStatus}
+                    </span>
+                </div>`;
+            });
+            
+            const totalSteps = this.stepCookingRecords.length;
+            summaryHtml += `<div style="margin-top: 10px; padding-top: 10px; border-top: 1px solid #bbf7d0;">
+                <span style="font-weight: bold; color: #166534;">
+                    完美步骤：${perfectSteps}/${totalSteps} | 
+                    火候扣分总计：${totalHeatPenalty} | 
+                    时间扣分总计：${totalTimePenalty}
+                </span>
+            </div></div>`;
+        }
+        
+        gameSummary.innerHTML = summaryHtml;
     }
     
     // 顾客模式相关方法
@@ -3134,6 +3670,19 @@ class CookingGame {
         // 重置顾客模式相关
         this.currentCustomer = null;
         this.customerRequirements = [];
+        
+        // 重置高难模式相关
+        this.isHardMode = false;
+        this.currentHeat = null;
+        this.isCooking = false;
+        this.cookingStartTime = 0;
+        this.cookingElapsedTime = 0;
+        this.stepCookingRecords = [];
+        
+        if (this.timerInterval) {
+            clearInterval(this.timerInterval);
+            this.timerInterval = null;
+        }
         
         document.getElementById('score').textContent = this.score;
         

@@ -1694,4 +1694,228 @@ body {
         margin-bottom: 15px;
         text-align: right;
     }
+    
+    .heat-control, .cooking-control, .ideal-cooking-info {
+        width: 100%;
+        margin-left: 0;
+        margin-right: 0;
+    }
+}
+
+/* 高难模式样式 */
+.heat-control {
+    background: #fff7ed;
+    border: 2px solid #fed7aa;
+    border-radius: 12px;
+    padding: 15px;
+    margin-top: 20px;
+}
+
+.heat-control h3 {
+    color: #9a3412;
+    margin-bottom: 12px;
+    font-size: 1rem;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.heat-buttons {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 12px;
+}
+
+.heat-btn {
+    flex: 1;
+    padding: 10px 15px;
+    border: 2px solid #e5e7eb;
+    border-radius: 8px;
+    background: white;
+    cursor: pointer;
+    font-size: 0.95rem;
+    font-weight: 500;
+    transition: all 0.3s ease;
+    color: #4a5568;
+}
+
+.heat-btn:hover {
+    border-color: #f97316;
+    background: #fff7ed;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(249, 115, 22, 0.2);
+}
+
+.heat-btn.selected {
+    border-color: #f97316;
+    background: linear-gradient(135deg, #fed7aa 0%, #fdba74 100%);
+    color: #9a3412;
+    box-shadow: 0 4px 12px rgba(249, 115, 22, 0.3);
+}
+
+.heat-btn.low.selected {
+    background: linear-gradient(135deg, #dbeafe 0%, #bfdbfe 100%);
+    border-color: #3b82f6;
+    color: #1e40af;
+    box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+}
+
+.heat-btn.medium.selected {
+    background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+    border-color: #f59e0b;
+    color: #92400e;
+    box-shadow: 0 4px 12px rgba(245, 158, 11, 0.3);
+}
+
+.heat-btn.high.selected {
+    background: linear-gradient(135deg, #fee2e2 0%, #fecaca 100%);
+    border-color: #ef4444;
+    color: #991b1b;
+    box-shadow: 0 4px 12px rgba(239, 68, 68, 0.3);
+}
+
+.current-heat {
+    font-size: 0.9rem;
+    color: #78350f;
+    background: #fffbeb;
+    padding: 8px 12px;
+    border-radius: 6px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.current-heat span:last-child {
+    font-weight: bold;
+    color: #dc2626;
+}
+
+/* 烹饪控制样式 */
+.cooking-control {
+    background: #f0f9ff;
+    border: 2px solid #bae6fd;
+    border-radius: 12px;
+    padding: 15px;
+    margin-top: 15px;
+}
+
+.cooking-control h3 {
+    color: #075985;
+    margin-bottom: 12px;
+    font-size: 1rem;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.timer-display {
+    background: linear-gradient(135deg, #1e3a5f 0%, #0f172a 100%);
+    color: #f0f9ff;
+    font-family: 'Courier New', monospace;
+    font-size: 2.5rem;
+    font-weight: bold;
+    text-align: center;
+    padding: 15px;
+    border-radius: 10px;
+    margin-bottom: 12px;
+    box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.3);
+    letter-spacing: 2px;
+}
+
+.timer-display span {
+    text-shadow: 0 0 10px rgba(96, 165, 250, 0.5);
+}
+
+.cooking-buttons {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 12px;
+}
+
+.cooking-btn {
+    flex: 1;
+    margin-top: 0;
+    padding: 10px 15px;
+    font-size: 0.95rem;
+    border-radius: 8px;
+}
+
+.cooking-btn:disabled {
+    background: #94a3b8;
+    cursor: not-allowed;
+}
+
+.cooking-btn:not(:disabled):hover {
+    transform: translateY(-2px);
+}
+
+.target-time {
+    font-size: 0.85rem;
+    color: #0369a1;
+    background: #e0f2fe;
+    padding: 8px 12px;
+    border-radius: 6px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.target-time span:last-child {
+    font-weight: bold;
+    font-family: 'Courier New', monospace;
+    color: #0369a1;
+}
+
+/* 理想烹饪信息样式 */
+.ideal-cooking-info {
+    background: #fefce8;
+    border: 2px solid #fef08a;
+    border-radius: 10px;
+    padding: 12px;
+    margin-bottom: 15px;
+}
+
+.ideal-cooking-info h4 {
+    color: #713f12;
+    margin-bottom: 10px;
+    font-size: 0.95rem;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.ideal-info-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 6px 0;
+    border-bottom: 1px dashed #fde047;
+    font-size: 0.9rem;
+}
+
+.ideal-info-item:last-child {
+    border-bottom: none;
+}
+
+.ideal-info-item span:first-child {
+    color: #78350f;
+}
+
+.ideal-value {
+    font-weight: bold;
+    color: #dc2626;
+    background: #fef2f2;
+    padding: 2px 8px;
+    border-radius: 4px;
+}
+
+/* 高难模式开始选项特殊样式 */
+.mode-option[data-mode="hard"]:hover {
+    border-color: #ef4444;
+    background: #fef2f2;
+}
+
+.mode-option[data-mode="hard"].selected {
+    border-color: #ef4444;
+    background: #fee2e2;
 }
