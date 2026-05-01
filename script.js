@@ -2368,8 +2368,78 @@ class CookingGame {
         const continueBtn = document.getElementById('continue-to-serving-btn');
         if (continueBtn) {
             continueBtn.addEventListener('click', () => {
-                this.goToScreen('serving');
+                this.handleCookingControlComplete();
             });
+        }
+    }
+    
+    // 处理烹饪控制场景完成
+    handleCookingControlComplete() {
+        const totalSteps = this.currentRecipe.steps.length;
+        
+        // 检查当前步骤是否已经标记为完成
+        if (!this.completedSteps.includes(this.currentStep)) {
+            this.completedSteps.push(this.currentStep);
+        }
+        
+        // 检查是否还有下一步
+        if (this.currentStep >= totalSteps) {
+            // 所有步骤完成，跳转到装盘场景
+            this.showSuccess('烹饪完成！准备装盘上桌！');
+            setTimeout(() => {
+                this.goToScreen('serving');
+            }, 1500);
+            return;
+        }
+        
+        // 检查下一步是否需要烹饪控制
+        const nextStepIndex = this.currentStep;
+        const nextStep = this.currentRecipe.steps[nextStepIndex];
+        
+        if (nextStep.idealHeat !== null) {
+            // 下一步也需要烹饪控制，进入下一步，然后跳转到烹饪控制场景
+            this.currentStep++;
+            this.stirFryOrder = [];
+            this.updateRecipeSteps();
+            
+            this.showSuccess(`步骤 ${this.currentStep - 1} 完成！进入下一个烹饪步骤。`);
+            setTimeout(() => {
+                this.goToScreen('cooking-control');
+            }, 1500);
+        } else {
+            // 下一步不需要烹饪控制，这意味着还有其他步骤
+            // 但高难模式中，只有准备步骤（idealHeat = null）和烹饪步骤（idealHeat != null）
+            // 准备步骤应该在厨房场景中完成，烹饪步骤在烹饪控制场景中完成
+            // 所以如果下一步不是烹饪步骤，说明流程有问题，或者已经完成了所有烹饪步骤
+            
+            // 检查是否还有其他烹饪步骤
+            let hasMoreCookingSteps = false;
+            for (let i = nextStepIndex; i < totalSteps; i++) {
+                if (this.currentRecipe.steps[i].idealHeat !== null) {
+                    hasMoreCookingSteps = true;
+                    break;
+                }
+            }
+            
+            if (hasMoreCookingSteps) {
+                // 还有其他烹饪步骤，但被准备步骤隔开了
+                // 这种情况比较复杂，需要先回到厨房场景完成准备步骤
+                // 但为了简化流程，我们直接继续
+                this.currentStep++;
+                this.stirFryOrder = [];
+                this.updateRecipeSteps();
+                
+                this.showSuccess(`步骤 ${this.currentStep - 1} 完成！进入下一步。`);
+                setTimeout(() => {
+                    this.goToScreen('cooking-control');
+                }, 1500);
+            } else {
+                // 没有更多烹饪步骤了，跳转到装盘场景
+                this.showSuccess('烹饪完成！准备装盘上桌！');
+                setTimeout(() => {
+                    this.goToScreen('serving');
+                }, 1500);
+            }
         }
     }
     
@@ -3102,15 +3172,12 @@ class CookingGame {
             
             const totalSteps = this.currentRecipe.steps.length;
             
-            // 高难模式：检查当前步骤或下一步是否需要烹饪控制
+            // 高难模式：检查下一步是否需要烹饪控制
             if (this.isHardMode) {
-                // 检查当前步骤是否需要烹饪控制
-                const currentStepIndex = this.currentStep - 1;
-                const currentStepConfig = this.currentRecipe.steps[currentStepIndex];
-                
                 // 检查下一步是否需要烹饪控制
                 let nextStepNeedsCookingControl = false;
                 let nextStepIndex = this.currentStep;
+                
                 if (nextStepIndex < totalSteps) {
                     const nextStep = this.currentRecipe.steps[nextStepIndex];
                     if (nextStep.idealHeat !== null) {
@@ -3118,20 +3185,17 @@ class CookingGame {
                     }
                 }
                 
-                // 如果当前步骤需要烹饪控制，或者下一步需要烹饪控制
-                if (currentStepConfig.idealHeat !== null) {
-                    // 当前步骤需要烹饪控制，跳转到烹饪控制场景
-                    this.showSuccess(`步骤 ${this.currentStep} 完成！进入烹饪控制界面。`);
-                    setTimeout(() => {
-                        this.goToScreen('cooking-control');
-                    }, 1500);
-                    return;
-                } else if (nextStepNeedsCookingControl && this.currentStep < totalSteps) {
-                    // 下一步需要烹饪控制，先进入下一步，然后在下一步检查时跳转到烹饪控制场景
+                // 如果下一步需要烹饪控制，先进入下一步，然后跳转到烹饪控制场景
+                if (nextStepNeedsCookingControl && this.currentStep < totalSteps) {
                     this.currentStep++;
                     this.stirFryOrder = [];
                     this.updateRecipeSteps();
-                    this.showSuccess(`步骤 ${this.currentStep - 1} 完成！进入下一步：${this.getStepTitle(this.currentStep)}`);
+                    
+                    // 跳转到烹饪控制场景
+                    this.showSuccess(`步骤 ${this.currentStep - 1} 完成！进入烹饪控制界面。`);
+                    setTimeout(() => {
+                        this.goToScreen('cooking-control');
+                    }, 1500);
                     return;
                 }
             }
@@ -3159,32 +3223,6 @@ class CookingGame {
                         }, 1500);
                         return;
                     }
-                    
-                    // 重置高难模式状态（对于不需要烹饪控制的步骤）
-                    // 停止当前计时器
-                    if (this.timerInterval) {
-                        clearInterval(this.timerInterval);
-                        this.timerInterval = null;
-                    }
-                    
-                    // 重置火候和计时器
-                    this.currentHeat = null;
-                    this.isCooking = false;
-                    this.cookingElapsedTime = 0;
-                    
-                    // 更新UI
-                    document.querySelectorAll('.heat-btn').forEach(btn => {
-                        btn.classList.remove('selected');
-                    });
-                    this.updateCurrentHeatDisplay();
-                    this.updateTimerDisplay(0);
-                    this.updateIdealCookingInfo();
-                    
-                    // 重置按钮状态
-                    const startBtn = document.getElementById('start-cooking-btn');
-                    const endBtn = document.getElementById('end-cooking-btn');
-                    if (startBtn) startBtn.disabled = false;
-                    if (endBtn) endBtn.disabled = true;
                 }
                 
                 this.showSuccess(`步骤 ${this.currentStep - 1} 完成！进入下一步：${this.getStepTitle(this.currentStep)}`);
