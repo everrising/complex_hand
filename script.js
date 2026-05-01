@@ -37,15 +37,42 @@ class CookingGame {
             { name: '美食评论家', avatar: '🧑‍🍳' }
         ];
         
-        // 顾客要求类型
+        // 顾客要求类型（只保留有实际游戏逻辑的要求）
         this.requirementTypes = [
             {
                 type: 'exclude_ingredient',
                 name: '不吃某食材',
                 generate: (recipe) => {
                     if (recipe.requiredIngredients.length <= 1) return null;
-                    const randomIngredient = recipe.requiredIngredients[Math.floor(Math.random() * recipe.requiredIngredients.length)];
+                    
+                    let availableIngredients = [...recipe.requiredIngredients];
+                    
+                    for (let i = recipe.steps.length - 1; i >= 0; i--) {
+                        const step = recipe.steps[i];
+                        let stepIngredients = [];
+                        
+                        if (step.ingredients && step.ingredients.length > 0) {
+                            stepIngredients = [...step.ingredients];
+                        } else if (step.order && step.order.length > 0) {
+                            stepIngredients = [...step.order];
+                        } else if (step.actions && step.actions.length > 0) {
+                            stepIngredients = step.actions
+                                .filter(action => typeof action === 'string')
+                                .map(action => action.split('_').slice(1).join('_'))
+                                .filter(id => recipe.requiredIngredients.includes(id));
+                        }
+                        
+                        if (stepIngredients.length > 1) {
+                            availableIngredients = stepIngredients;
+                            break;
+                        }
+                    }
+                    
+                    if (availableIngredients.length <= 1) return null;
+                    
+                    const randomIngredient = availableIngredients[Math.floor(Math.random() * availableIngredients.length)];
                     const ingredientName = this.getIngredientName(randomIngredient);
+                    
                     return {
                         type: 'exclude_ingredient',
                         ingredient: randomIngredient,
@@ -61,8 +88,13 @@ class CookingGame {
                 name: '必须使用某工具',
                 generate: (recipe) => {
                     if (recipe.requiredTools.length <= 1) return null;
-                    const randomTool = recipe.requiredTools[Math.floor(Math.random() * recipe.requiredTools.length)];
+                    
+                    const toolsToConsider = recipe.requiredTools.filter(t => t !== 'sink' && t !== 'stove');
+                    if (toolsToConsider.length === 0) return null;
+                    
+                    const randomTool = toolsToConsider[Math.floor(Math.random() * toolsToConsider.length)];
                     const toolName = this.getToolName(randomTool);
+                    
                     return {
                         type: 'must_use_tool',
                         tool: randomTool,
@@ -79,10 +111,13 @@ class CookingGame {
                 name: '不使用某工具',
                 generate: (recipe) => {
                     if (recipe.requiredTools.length <= 2) return null;
+                    
                     const toolsToExclude = recipe.requiredTools.filter(t => t !== 'sink' && t !== 'stove');
-                    if (toolsToExclude.length === 0) return null;
+                    if (toolsToExclude.length <= 1) return null;
+                    
                     const randomTool = toolsToExclude[Math.floor(Math.random() * toolsToExclude.length)];
                     const toolName = this.getToolName(randomTool);
+                    
                     return {
                         type: 'exclude_tool',
                         tool: randomTool,
@@ -90,24 +125,6 @@ class CookingGame {
                         check: (action, toolId) => {
                             return toolId === randomTool;
                         }
-                    };
-                }
-            },
-            {
-                type: 'special_taste',
-                name: '特殊口味',
-                generate: (recipe) => {
-                    const tastes = [
-                        { text: '喜欢清淡口味，少放油', check: () => false },
-                        { text: '喜欢重口味，多放调料', check: () => false },
-                        { text: '喜欢辣味', check: () => false },
-                        { text: '不能吃辣', check: () => false }
-                    ];
-                    const randomTaste = tastes[Math.floor(Math.random() * tastes.length)];
-                    return {
-                        type: 'special_taste',
-                        text: randomTaste.text,
-                        check: randomTaste.check
                     };
                 }
             }
@@ -1216,11 +1233,24 @@ class CookingGame {
         element.classList.add('selected');
         this.gameMode = mode;
         
-        if (mode === 'create-recipe') {
-            this.showSuccess('已选择创造菜谱模式');
-        } else {
-            this.showSuccess(`已选择${mode === 'normal' ? '经典模式' : '创意模式'}`);
+        let modeName = '';
+        switch (mode) {
+            case 'normal':
+                modeName = '经典模式';
+                break;
+            case 'creative':
+                modeName = '创意模式';
+                break;
+            case 'customer':
+                modeName = '顾客模式';
+                break;
+            case 'create-recipe':
+                modeName = '创造菜谱模式';
+                break;
+            default:
+                modeName = '未知模式';
         }
+        this.showSuccess(`已选择${modeName}`);
     }
     
     setupEventListeners() {
@@ -2029,34 +2059,96 @@ class CookingGame {
         const step = this.currentRecipe.steps[currentStepIndex];
         const toolAction = this.toolActions[step.tool];
         
-        if (step.order) {
-            // 最后一步（炒菜）：检查 order 数组
-            stepCompleted = this.stirFryOrder.length >= step.order.length;
-        } else if (step.ingredients && step.ingredients.length > 0) {
-            // 自定义菜谱或明确指定了 ingredients 的步骤
-            // 只检查 step.ingredients 中指定的食材
-            const toProcess = this.ingredients.filter(i => step.ingredients.includes(i.id));
-            stepCompleted = toProcess.length > 0 && toProcess.every(i => i.state === toolAction.toState);
-        } else if (step.actions) {
-            // 从 actions 中提取食材ID
-            const ingredientIdsFromActions = step.actions
-                .filter(action => typeof action === 'string')
-                .map(action => action.split('_').slice(1).join('_'))
-                .filter(id => this.requiredIngredients.includes(id));
+        // 顾客模式：检查是否需要跳过当前步骤
+        if (this.gameMode === 'customer') {
+            // 检查当前步骤要求的工具是否被顾客排除
+            const toolExcluded = this.customerRequirements.some(req => 
+                req.type === 'exclude_tool' && req.tool === step.tool
+            );
             
-            if (ingredientIdsFromActions.length > 0) {
-                const toProcess = this.ingredients.filter(i => ingredientIdsFromActions.includes(i.id));
-                stepCompleted = toProcess.length > 0 && toProcess.every(i => i.state === toolAction.toState);
+            if (toolExcluded) {
+                stepCompleted = true;
+            }
+        }
+        
+        if (!stepCompleted) {
+            if (step.order) {
+                // 最后一步（炒菜）：检查 order 数组
+                // 顾客模式：只检查可用的食材
+                if (this.gameMode === 'customer') {
+                    const availableIngredients = this.ingredients.map(i => i.id);
+                    const requiredOrder = step.order.filter(id => availableIngredients.includes(id));
+                    stepCompleted = this.stirFryOrder.length >= requiredOrder.length;
+                } else {
+                    stepCompleted = this.stirFryOrder.length >= step.order.length;
+                }
+            } else if (step.ingredients && step.ingredients.length > 0) {
+                // 自定义菜谱或明确指定了 ingredients 的步骤
+                // 只检查 step.ingredients 中指定的食材
+                const toProcess = this.ingredients.filter(i => step.ingredients.includes(i.id));
+                
+                // 顾客模式：如果没有需要处理的食材，自动完成步骤
+                if (this.gameMode === 'customer' && toProcess.length === 0) {
+                    stepCompleted = true;
+                } else {
+                    stepCompleted = toProcess.length > 0 && toProcess.every(i => i.state === toolAction.toState);
+                }
+            } else if (step.actions) {
+                // 从 actions 中提取食材ID
+                let ingredientIdsFromActions = step.actions
+                    .filter(action => typeof action === 'string')
+                    .map(action => action.split('_').slice(1).join('_'))
+                    .filter(id => this.requiredIngredients.includes(id));
+                
+                // 顾客模式：排除顾客不吃的食材
+                if (this.gameMode === 'customer') {
+                    for (const req of this.customerRequirements) {
+                        if (req.type === 'exclude_ingredient') {
+                            ingredientIdsFromActions = ingredientIdsFromActions.filter(id => id !== req.ingredient);
+                        }
+                    }
+                }
+                
+                if (ingredientIdsFromActions.length > 0) {
+                    const toProcess = this.ingredients.filter(i => ingredientIdsFromActions.includes(i.id));
+                    
+                    // 顾客模式：如果没有需要处理的食材，自动完成步骤
+                    if (this.gameMode === 'customer' && toProcess.length === 0) {
+                        stepCompleted = true;
+                    } else {
+                        stepCompleted = toProcess.length > 0 && toProcess.every(i => i.state === toolAction.toState);
+                    }
+                } else {
+                    // 顾客模式：如果没有需要处理的食材，自动完成步骤
+                    if (this.gameMode === 'customer') {
+                        stepCompleted = true;
+                    } else {
+                        stepCompleted = this.ingredients.every(i => i.state === toolAction.toState);
+                    }
+                }
+            } else if (step.exclude) {
+                // 旧版本的 exclude 逻辑（向后兼容）
+                let toProcess = this.ingredients.filter(i => !step.exclude.includes(i.id));
+                
+                // 顾客模式：排除顾客不吃的食材
+                if (this.gameMode === 'customer') {
+                    for (const req of this.customerRequirements) {
+                        if (req.type === 'exclude_ingredient') {
+                            toProcess = toProcess.filter(i => i.id !== req.ingredient);
+                        }
+                    }
+                }
+                
+                // 顾客模式：如果没有需要处理的食材，自动完成步骤
+                if (this.gameMode === 'customer' && toProcess.length === 0) {
+                    stepCompleted = true;
+                } else {
+                    stepCompleted = toProcess.every(i => i.state === toolAction.toState);
+                }
             } else {
+                // 默认检查所有食材
                 stepCompleted = this.ingredients.every(i => i.state === toolAction.toState);
             }
-        } else if (step.exclude) {
-            // 旧版本的 exclude 逻辑（向后兼容）
-            const toProcess = this.ingredients.filter(i => !step.exclude.includes(i.id));
-            stepCompleted = toProcess.every(i => i.state === toolAction.toState);
-        } else {
-            // 默认检查所有食材
-            stepCompleted = this.ingredients.every(i => i.state === toolAction.toState);
         }
         
         if (stepCompleted) {
@@ -2525,16 +2617,8 @@ class CookingGame {
             availableTypes.splice(randomIndex, 1);
         }
         
-        // 至少要有一个要求
-        if (this.customerRequirements.length === 0) {
-            // 添加一个特殊口味要求（不会导致失败的装饰性要求）
-            const tasteReq = {
-                type: 'special_taste',
-                text: '希望菜品色香味俱全',
-                check: () => false
-            };
-            this.customerRequirements.push(tasteReq);
-        }
+        // 如果没有可用的要求类型，也没有关系，顾客可以没有特殊要求
+        // 这样游戏体验会更流畅，不会出现无法生成要求的情况
     }
     
     updateCustomerOrderScreen() {
