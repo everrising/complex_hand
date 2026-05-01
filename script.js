@@ -897,6 +897,15 @@ class CookingGame {
             }
         };
         
+        // 高难模式专属菜谱候选单（只包含有烹饪步骤的菜谱）
+        this.hardModeRecipes = {
+            tomato_egg: this.recipeLibrary.tomato_egg,
+            egg_fried_rice: this.recipeLibrary.egg_fried_rice,
+            braised_pork: this.recipeLibrary.braised_pork,
+            steamed_fish: this.recipeLibrary.steamed_fish,
+            shrimp_stir_fry: this.recipeLibrary.shrimp_stir_fry
+        };
+        
         // 当前使用的菜谱
         this.currentRecipe = null;
         this.requiredIngredients = [];
@@ -919,18 +928,25 @@ class CookingGame {
     }
     
     selectRandomRecipe() {
-        let recipeKeys = Object.keys(this.recipeLibrary);
+        let recipeKeys;
         
-        // 高难模式：只选择需要烹饪的菜谱（有 idealHeat 不为 null 的步骤）
+        // 高难模式：使用专门的菜谱候选单（只包含有烹饪步骤的菜谱）
         if (this.isHardMode) {
-            recipeKeys = recipeKeys.filter(key => {
-                const recipe = this.recipeLibrary[key];
-                return recipe.steps.some(step => step.idealHeat !== null);
-            });
+            recipeKeys = Object.keys(this.hardModeRecipes);
+            console.log(`高难模式：从${recipeKeys.length}个烹饪类菜谱中选择`);
+        } else {
+            recipeKeys = Object.keys(this.recipeLibrary);
         }
         
         const randomKey = recipeKeys[Math.floor(Math.random() * recipeKeys.length)];
-        this.currentRecipe = this.recipeLibrary[randomKey];
+        
+        // 高难模式从 hardModeRecipes 中选择，其他模式从 recipeLibrary 中选择
+        if (this.isHardMode) {
+            this.currentRecipe = this.hardModeRecipes[randomKey];
+        } else {
+            this.currentRecipe = this.recipeLibrary[randomKey];
+        }
+        
         this.requiredIngredients = [...this.currentRecipe.requiredIngredients];
         this.recipes = this.currentRecipe.creativeVariants;
         console.log(`随机选择菜谱：${this.currentRecipe.name}`);
