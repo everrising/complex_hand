@@ -34,6 +34,11 @@
                         <div class="mode-name">创意模式</div>
                         <div class="mode-description">自由发挥，不同操作顺序做出不同菜品</div>
                     </div>
+                    <div class="mode-option" data-mode="customer">
+                        <div class="mode-icon">👥</div>
+                        <div class="mode-name">顾客模式</div>
+                        <div class="mode-description">顾客随机点菜，必须满足他们的口味要求</div>
+                    </div>
                     <div class="mode-option" data-mode="create-recipe">
                         <div class="mode-icon">📝</div>
                         <div class="mode-name">创造菜谱</div>
@@ -43,6 +48,64 @@
             </div>
             
             <button id="start-btn" class="btn">开始游戏</button>
+        </div>
+
+        <!-- 顾客点菜界面 -->
+        <div id="customer-order-screen" class="screen">
+            <h2>👥 顾客点菜</h2>
+            <div class="customer-order-container">
+                <div class="customer-card">
+                    <div class="customer-avatar" id="customer-avatar">👨</div>
+                    <div class="customer-name" id="customer-name">张先生</div>
+                </div>
+                
+                <div class="order-details">
+                    <div class="order-section">
+                        <h3>🍽️ 顾客点的菜</h3>
+                        <div class="ordered-dish" id="ordered-dish">
+                            <div class="dish-icon-large" id="ordered-dish-icon">🍳</div>
+                            <div class="dish-name-large" id="ordered-dish-name">西红柿炒鸡蛋</div>
+                        </div>
+                    </div>
+                    
+                    <div class="order-section">
+                        <h3>⚠️ 顾客的特殊要求</h3>
+                        <div class="customer-requirements" id="customer-requirements">
+                            <!-- 顾客要求会动态生成 -->
+                        </div>
+                    </div>
+                    
+                    <div class="order-warning">
+                        <p>⚠️ 注意：如果违反顾客的要求，游戏将直接失败！</p>
+                    </div>
+                </div>
+            </div>
+            
+            <button id="accept-order-btn" class="btn">接受订单，开始准备</button>
+        </div>
+
+        <!-- 失败界面 -->
+        <div id="fail-screen" class="screen">
+            <h1>😢 游戏失败！</h1>
+            
+            <div class="fail-reason">
+                <h2>失败原因</h2>
+                <p id="fail-reason-text">你违反了顾客的要求！</p>
+            </div>
+            
+            <div class="final-score">
+                <h2>🏆 最终得分</h2>
+                <div class="score-circle" id="fail-score-circle">
+                    <span id="fail-score-value">0</span>
+                    <span class="score-max">/100</span>
+                </div>
+            </div>
+            
+            <div class="game-summary" id="fail-summary">
+                <p>顾客对你的菜品不满意，请下次注意满足顾客的要求！</p>
+            </div>
+            
+            <button id="fail-restart-btn" class="btn">再玩一次</button>
         </div>
 
         <!-- 创造菜谱界面 -->
@@ -121,6 +184,9 @@
 
         <!-- 超市场景 -->
         <div id="supermarket-screen" class="screen">
+            <div class="game-controls">
+                <button id="stop-game-btn" class="btn-stop">⏹️ 停止游戏</button>
+            </div>
             <h2>🛒 超市购物</h2>
             <div class="task-info">
                 <p>任务：请为今天的午餐购买食材</p>
@@ -149,6 +215,9 @@
 
         <!-- 厨房场景 -->
         <div id="kitchen-screen" class="screen">
+            <div class="game-controls">
+                <button id="stop-game-btn-kitchen" class="btn-stop">⏹️ 停止游戏</button>
+            </div>
             <h2>🍳 厨房烹饪</h2>
             
             <div class="recipe-panel">
@@ -238,6 +307,9 @@
 
         <!-- 装盘场景 -->
         <div id="serving-screen" class="screen">
+            <div class="game-controls">
+                <button id="stop-game-btn-serving" class="btn-stop">⏹️ 停止游戏</button>
+            </div>
             <h2>🍽️ 装盘上桌</h2>
             
             <div class="serving-layout">

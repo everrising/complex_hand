@@ -16,10 +16,102 @@ class CookingGame {
         this.wrongActions = 0;
         
         // 游戏模式
-        this.gameMode = 'normal'; // normal, creative
+        this.gameMode = 'normal'; // normal, creative, customer
         
         // 创意模式 - 操作历史
         this.operationHistory = [];
+        
+        // 顾客模式相关
+        this.currentCustomer = null;
+        this.customerRequirements = [];
+        
+        // 顾客数据
+        this.customers = [
+            { name: '张先生', avatar: '👨' },
+            { name: '李女士', avatar: '👩' },
+            { name: '王叔叔', avatar: '🧔' },
+            { name: '赵阿姨', avatar: '👵' },
+            { name: '小明', avatar: '👦' },
+            { name: '小红', avatar: '👧' },
+            { name: '外国友人', avatar: '👨‍🦱' },
+            { name: '美食评论家', avatar: '🧑‍🍳' }
+        ];
+        
+        // 顾客要求类型
+        this.requirementTypes = [
+            {
+                type: 'exclude_ingredient',
+                name: '不吃某食材',
+                generate: (recipe) => {
+                    if (recipe.requiredIngredients.length <= 1) return null;
+                    const randomIngredient = recipe.requiredIngredients[Math.floor(Math.random() * recipe.requiredIngredients.length)];
+                    const ingredientName = this.getIngredientName(randomIngredient);
+                    return {
+                        type: 'exclude_ingredient',
+                        ingredient: randomIngredient,
+                        text: `不吃${ingredientName}`,
+                        check: (action, ingredientId) => {
+                            return ingredientId === randomIngredient;
+                        }
+                    };
+                }
+            },
+            {
+                type: 'must_use_tool',
+                name: '必须使用某工具',
+                generate: (recipe) => {
+                    if (recipe.requiredTools.length <= 1) return null;
+                    const randomTool = recipe.requiredTools[Math.floor(Math.random() * recipe.requiredTools.length)];
+                    const toolName = this.getToolName(randomTool);
+                    return {
+                        type: 'must_use_tool',
+                        tool: randomTool,
+                        text: `必须使用${toolName}`,
+                        check: (action, toolId) => {
+                            return toolId === randomTool;
+                        },
+                        used: false
+                    };
+                }
+            },
+            {
+                type: 'exclude_tool',
+                name: '不使用某工具',
+                generate: (recipe) => {
+                    if (recipe.requiredTools.length <= 2) return null;
+                    const toolsToExclude = recipe.requiredTools.filter(t => t !== 'sink' && t !== 'stove');
+                    if (toolsToExclude.length === 0) return null;
+                    const randomTool = toolsToExclude[Math.floor(Math.random() * toolsToExclude.length)];
+                    const toolName = this.getToolName(randomTool);
+                    return {
+                        type: 'exclude_tool',
+                        tool: randomTool,
+                        text: `不使用${toolName}`,
+                        check: (action, toolId) => {
+                            return toolId === randomTool;
+                        }
+                    };
+                }
+            },
+            {
+                type: 'special_taste',
+                name: '特殊口味',
+                generate: (recipe) => {
+                    const tastes = [
+                        { text: '喜欢清淡口味，少放油', check: () => false },
+                        { text: '喜欢重口味，多放调料', check: () => false },
+                        { text: '喜欢辣味', check: () => false },
+                        { text: '不能吃辣', check: () => false }
+                    ];
+                    const randomTaste = tastes[Math.floor(Math.random() * tastes.length)];
+                    return {
+                        type: 'special_taste',
+                        text: randomTaste.text,
+                        check: randomTaste.check
+                    };
+                }
+            }
+        ];
         
         // 所有可用厨具定义
         this.allTools = {
@@ -1136,10 +1228,17 @@ class CookingGame {
         document.getElementById('start-btn').addEventListener('click', () => {
             if (this.gameMode === 'create-recipe') {
                 this.goToScreen('create-recipe');
+            } else if (this.gameMode === 'customer') {
+                this.initCustomerMode();
             } else {
                 this.selectRandomRecipe();
                 this.goToScreen('supermarket');
             }
+        });
+        
+        // 接受订单按钮
+        document.getElementById('accept-order-btn').addEventListener('click', () => {
+            this.goToScreen('supermarket');
         });
         
         // 结账按钮
@@ -1152,6 +1251,14 @@ class CookingGame {
         // 上菜按钮
         document.getElementById('serve-btn').addEventListener('click', () => {
             if (this.dishServed) {
+                // 检查顾客模式的必须使用工具要求
+                if (this.gameMode === 'customer') {
+                    const unmetRequirements = this.checkMustUseRequirements();
+                    if (unmetRequirements.length > 0) {
+                        this.failGame(`你没有满足顾客的要求：${unmetRequirements.join('、')}`);
+                        return;
+                    }
+                }
                 this.goToScreen('finish');
             }
         });
@@ -1160,6 +1267,26 @@ class CookingGame {
         document.getElementById('restart-btn').addEventListener('click', () => {
             this.resetGame();
             this.goToScreen('start');
+        });
+        
+        // 失败界面重新开始按钮
+        document.getElementById('fail-restart-btn').addEventListener('click', () => {
+            this.resetGame();
+            this.goToScreen('start');
+        });
+        
+        // 停止游戏按钮
+        const stopButtons = ['stop-game-btn', 'stop-game-btn-kitchen', 'stop-game-btn-serving'];
+        stopButtons.forEach(btnId => {
+            const btn = document.getElementById(btnId);
+            if (btn) {
+                btn.addEventListener('click', () => {
+                    if (confirm('确定要停止游戏吗？所有进度将丢失。')) {
+                        this.resetGame();
+                        this.goToScreen('start');
+                    }
+                });
+            }
         });
         
         // 工具选择
@@ -1653,6 +1780,19 @@ class CookingGame {
         let success = false;
         let newState = ingredient.state;
         
+        // 顾客模式：检查是否违反顾客要求
+        if (this.gameMode === 'customer') {
+            // 检查食材是否是顾客不吃的
+            if (this.checkCustomerRequirementForIngredient(ingredientId, 'process')) {
+                return [false, '', ingredient.state];
+            }
+            
+            // 检查工具是否是顾客不允许使用的
+            if (this.checkCustomerRequirementForTool(tool, 'process')) {
+                return [false, '', ingredient.state];
+            }
+        }
+        
         if (!this.currentRecipe) {
             this.showErrorWithHint('菜谱未加载！', '请重新开始游戏');
             return [false, '', ingredient.state];
@@ -1751,6 +1891,19 @@ class CookingGame {
         let action = '';
         let success = false;
         let newState = ingredient.state;
+        
+        // 顾客模式：检查是否违反顾客要求
+        if (this.gameMode === 'customer') {
+            // 检查食材是否是顾客不吃的
+            if (this.checkCustomerRequirementForIngredient(ingredientId, 'process')) {
+                return [false, '', ingredient.state];
+            }
+            
+            // 检查工具是否是顾客不允许使用的
+            if (this.checkCustomerRequirementForTool(tool, 'process')) {
+                return [false, '', ingredient.state];
+            }
+        }
         
         if (ingredient.state === 'raw') {
             if (tool === 'sink') {
@@ -2310,6 +2463,434 @@ class CookingGame {
         `;
     }
     
+    // 顾客模式相关方法
+    initCustomerMode() {
+        // 随机选择顾客
+        this.currentCustomer = this.customers[Math.floor(Math.random() * this.customers.length)];
+        
+        // 随机选择菜谱
+        this.selectRandomRecipe();
+        
+        // 生成顾客要求
+        this.generateCustomerRequirements();
+        
+        // 更新界面
+        this.updateCustomerOrderScreen();
+        
+        // 切换到顾客点菜界面
+        this.goToScreen('customer-order');
+    }
+    
+    generateCustomerRequirements() {
+        this.customerRequirements = [];
+        
+        if (!this.currentRecipe) return;
+        
+        // 随机生成1-3个要求
+        const numRequirements = Math.floor(Math.random() * 3) + 1;
+        const availableTypes = [...this.requirementTypes];
+        
+        for (let i = 0; i < numRequirements && availableTypes.length > 0; i++) {
+            const randomIndex = Math.floor(Math.random() * availableTypes.length);
+            const requirementType = availableTypes[randomIndex];
+            
+            const requirement = requirementType.generate(this.currentRecipe);
+            
+            if (requirement) {
+                // 检查是否与已有要求冲突
+                const hasConflict = this.customerRequirements.some(req => {
+                    if (requirement.type === 'exclude_ingredient' && req.type === 'exclude_ingredient') {
+                        return requirement.ingredient === req.ingredient;
+                    }
+                    if (requirement.type === 'exclude_tool' && req.type === 'exclude_tool') {
+                        return requirement.tool === req.tool;
+                    }
+                    if (requirement.type === 'must_use_tool' && req.type === 'must_use_tool') {
+                        return requirement.tool === req.tool;
+                    }
+                    if (requirement.type === 'exclude_tool' && req.type === 'must_use_tool') {
+                        return requirement.tool === req.tool;
+                    }
+                    if (requirement.type === 'must_use_tool' && req.type === 'exclude_tool') {
+                        return requirement.tool === req.tool;
+                    }
+                    return false;
+                });
+                
+                if (!hasConflict) {
+                    this.customerRequirements.push(requirement);
+                }
+            }
+            
+            availableTypes.splice(randomIndex, 1);
+        }
+        
+        // 至少要有一个要求
+        if (this.customerRequirements.length === 0) {
+            // 添加一个特殊口味要求（不会导致失败的装饰性要求）
+            const tasteReq = {
+                type: 'special_taste',
+                text: '希望菜品色香味俱全',
+                check: () => false
+            };
+            this.customerRequirements.push(tasteReq);
+        }
+    }
+    
+    updateCustomerOrderScreen() {
+        if (!this.currentCustomer || !this.currentRecipe) return;
+        
+        // 更新顾客信息
+        document.getElementById('customer-avatar').textContent = this.currentCustomer.avatar;
+        document.getElementById('customer-name').textContent = this.currentCustomer.name;
+        
+        // 更新菜品信息
+        document.getElementById('ordered-dish-icon').textContent = this.currentRecipe.icon;
+        document.getElementById('ordered-dish-name').textContent = this.currentRecipe.name;
+        
+        // 更新顾客要求
+        const requirementsDiv = document.getElementById('customer-requirements');
+        requirementsDiv.innerHTML = '';
+        
+        this.customerRequirements.forEach((req, index) => {
+            const reqElement = document.createElement('div');
+            reqElement.className = 'requirement-item';
+            
+            let icon = '📋';
+            if (req.type === 'exclude_ingredient') icon = '🚫';
+            else if (req.type === 'must_use_tool') icon = '✅';
+            else if (req.type === 'exclude_tool') icon = '❌';
+            else if (req.type === 'special_taste') icon = '👅';
+            
+            reqElement.innerHTML = `
+                <span class="req-icon">${icon}</span>
+                <span class="req-text">${req.text}</span>
+            `;
+            
+            requirementsDiv.appendChild(reqElement);
+        });
+    }
+    
+    // 检查顾客要求
+    checkCustomerRequirementForIngredient(ingredientId, action) {
+        if (this.gameMode !== 'customer') return false;
+        
+        for (const req of this.customerRequirements) {
+            if (req.type === 'exclude_ingredient') {
+                if (req.check(action, ingredientId)) {
+                    this.failGame(`你使用了顾客不吃的食材：${this.getIngredientName(ingredientId)}`);
+                    return true;
+                }
+            }
+        }
+        
+        return false;
+    }
+    
+    checkCustomerRequirementForTool(toolId, action) {
+        if (this.gameMode !== 'customer') return false;
+        
+        for (const req of this.customerRequirements) {
+            if (req.type === 'exclude_tool') {
+                if (req.check(action, toolId)) {
+                    this.failGame(`你使用了顾客不允许使用的工具：${this.getToolName(toolId)}`);
+                    return true;
+                }
+            } else if (req.type === 'must_use_tool') {
+                if (req.check(action, toolId)) {
+                    req.used = true;
+                }
+            }
+        }
+        
+        return false;
+    }
+    
+    // 检查必须使用的工具是否都使用了
+    checkMustUseRequirements() {
+        const unmet = [];
+        
+        for (const req of this.customerRequirements) {
+            if (req.type === 'must_use_tool' && !req.used) {
+                unmet.push(req.text);
+            }
+        }
+        
+        return unmet;
+    }
+    
+    // 游戏失败
+    failGame(reason) {
+        // 更新失败界面
+        document.getElementById('fail-reason-text').textContent = reason;
+        document.getElementById('fail-score-value').textContent = this.score;
+        
+        // 更新失败总结
+        const failSummary = document.getElementById('fail-summary');
+        failSummary.innerHTML = `
+            <p>顾客对你的菜品不满意，请下次注意满足顾客的要求！</p>
+            <p style="margin-top: 10px; font-size: 0.9rem; color: #991b1b;">
+                📊 统计：正确操作 ${this.correctActions} 次 | 错误操作 ${this.wrongActions} 次
+            </p>
+        `;
+        
+        // 切换到失败界面
+        this.goToScreen('fail');
+    }
+    
+    // 重写initSupermarketItems以支持顾客模式
+    initSupermarketItems() {
+        const shelves = document.getElementById('shelves');
+        shelves.innerHTML = '';
+        
+        if (!this.currentRecipe) {
+            this.selectRandomRecipe();
+        }
+        
+        const items = [];
+        
+        // 添加菜谱必需的食材（顾客模式下排除顾客不吃的）
+        let requiredIngredients = [...this.currentRecipe.requiredIngredients];
+        
+        // 顾客模式：排除顾客不吃的食材
+        if (this.gameMode === 'customer') {
+            for (const req of this.customerRequirements) {
+                if (req.type === 'exclude_ingredient') {
+                    requiredIngredients = requiredIngredients.filter(id => id !== req.ingredient);
+                }
+            }
+        }
+        
+        requiredIngredients.forEach(ingredientId => {
+            const ingredient = this.allIngredients[ingredientId];
+            if (ingredient) {
+                items.push({
+                    id: ingredientId,
+                    name: ingredient.name,
+                    icon: ingredient.icon,
+                    isRequired: true
+                });
+            }
+        });
+        
+        // 添加干扰食材（从distractorIngredients中选择，且不是必需食材）
+        this.distractorIngredients.forEach(ingredientId => {
+            if (!this.currentRecipe.requiredIngredients.includes(ingredientId)) {
+                const ingredient = this.allIngredients[ingredientId];
+                if (ingredient) {
+                    items.push({
+                        id: ingredientId,
+                        name: ingredient.name,
+                        icon: ingredient.icon,
+                        isRequired: false
+                    });
+                }
+            }
+        });
+        
+        // 随机打乱顺序
+        items.sort(() => Math.random() - 0.5);
+        
+        items.forEach(item => {
+            const itemElement = document.createElement('div');
+            itemElement.className = 'item draggable';
+            itemElement.draggable = true;
+            itemElement.dataset.itemId = item.id;
+            itemElement.dataset.isRequired = item.isRequired;
+            itemElement.innerHTML = `
+                <div class="item-icon">${item.icon}</div>
+                <div class="item-name">${item.name}</div>
+            `;
+            
+            itemElement.addEventListener('dragstart', (e) => {
+                e.target.classList.add('dragging');
+                e.dataTransfer.setData('text/plain', item.id);
+            });
+            
+            itemElement.addEventListener('dragend', (e) => {
+                e.target.classList.remove('dragging');
+            });
+            
+            shelves.appendChild(itemElement);
+        });
+    }
+    
+    // 重写updateToolsDisplay以支持顾客模式
+    updateToolsDisplay() {
+        const toolsDiv = document.querySelector('.tools');
+        toolsDiv.innerHTML = '';
+        
+        if (!this.currentRecipe) {
+            return;
+        }
+        
+        let requiredTools = [...this.currentRecipe.requiredTools];
+        
+        // 顾客模式：排除顾客不允许使用的工具
+        if (this.gameMode === 'customer') {
+            for (const req of this.customerRequirements) {
+                if (req.type === 'exclude_tool') {
+                    requiredTools = requiredTools.filter(id => id !== req.tool);
+                }
+            }
+        }
+        
+        requiredTools.forEach(toolId => {
+            const tool = this.allTools[toolId];
+            if (tool) {
+                const toolElement = document.createElement('div');
+                toolElement.className = 'tool';
+                toolElement.dataset.tool = toolId;
+                toolElement.innerHTML = `
+                    <div class="tool-icon">${tool.icon}</div>
+                    <div class="tool-name">${tool.name}</div>
+                `;
+                
+                toolElement.addEventListener('click', (e) => {
+                    this.selectTool(e.currentTarget);
+                });
+                
+                toolsDiv.appendChild(toolElement);
+            }
+        });
+    }
+    
+    // 重写updateShoppingProgress以支持顾客模式
+    updateShoppingProgress() {
+        // 顾客模式下，排除顾客不吃的食材
+        let requiredIngredients = [...this.requiredIngredients];
+        
+        if (this.gameMode === 'customer') {
+            for (const req of this.customerRequirements) {
+                if (req.type === 'exclude_ingredient') {
+                    requiredIngredients = requiredIngredients.filter(id => id !== req.ingredient);
+                }
+            }
+        }
+        
+        const purchasedRequired = this.purchasedItems.filter(item => 
+            requiredIngredients.includes(item)
+        ).length;
+        
+        document.getElementById('purchased-count').textContent = purchasedRequired;
+        
+        const shoppingList = document.getElementById('shopping-list');
+        let listHtml = '需要购买：';
+        
+        requiredIngredients.forEach((ingredient, index) => {
+            const ingredientName = this.getIngredientName(ingredient);
+            const isPurchased = this.purchasedItems.includes(ingredient);
+            
+            if (index > 0) {
+                listHtml += '、';
+            }
+            
+            if (isPurchased) {
+                listHtml += `<span class="highlight" style="text-decoration: line-through; color: #22c55e;">${ingredientName}</span>`;
+            } else {
+                listHtml += `<span class="highlight">${ingredientName}</span>`;
+            }
+        });
+        
+        // 顾客模式下显示顾客不吃的食材
+        if (this.gameMode === 'customer') {
+            for (const req of this.customerRequirements) {
+                if (req.type === 'exclude_ingredient') {
+                    listHtml += ` <span style="color: #ef4444; text-decoration: line-through;">(不吃${this.getIngredientName(req.ingredient)})</span>`;
+                }
+            }
+        }
+        
+        shoppingList.innerHTML = listHtml;
+    }
+    
+    // 重写canCheckout以支持顾客模式
+    canCheckout() {
+        // 顾客模式下，排除顾客不吃的食材
+        let requiredIngredients = [...this.requiredIngredients];
+        
+        if (this.gameMode === 'customer') {
+            for (const req of this.customerRequirements) {
+                if (req.type === 'exclude_ingredient') {
+                    requiredIngredients = requiredIngredients.filter(id => id !== req.ingredient);
+                }
+            }
+        }
+        
+        const purchasedRequired = this.purchasedItems.filter(item => 
+            requiredIngredients.includes(item)
+        ).length;
+        
+        return purchasedRequired >= requiredIngredients.length;
+    }
+    
+    // 重写initKitchenScene以支持顾客模式
+    initKitchenScene() {
+        this.ingredients = [];
+        const ingredientsDiv = document.getElementById('ingredients');
+        ingredientsDiv.innerHTML = '';
+        
+        // 顾客模式下，排除顾客不吃的食材
+        let purchasedIngredients = [...this.purchasedItems];
+        
+        if (this.gameMode === 'customer') {
+            for (const req of this.customerRequirements) {
+                if (req.type === 'exclude_ingredient') {
+                    purchasedIngredients = purchasedIngredients.filter(id => id !== req.ingredient);
+                }
+            }
+        }
+        
+        purchasedIngredients.forEach(ingredientId => {
+            const ingredientName = this.getIngredientName(ingredientId);
+            const ingredientIcon = this.getIngredientIcon(ingredientId);
+            
+            const ingredient = {
+                id: ingredientId,
+                name: ingredientName,
+                icon: ingredientIcon,
+                state: 'raw'
+            };
+            
+            this.ingredients.push(ingredient);
+            
+            const ingredientElement = document.createElement('div');
+            ingredientElement.className = 'item draggable ingredient-item';
+            ingredientElement.draggable = true;
+            ingredientElement.dataset.ingredientId = ingredientId;
+            ingredientElement.innerHTML = `
+                <div class="item-icon">${ingredientIcon}</div>
+                <div class="item-name">${ingredientName}</div>
+            `;
+            
+            ingredientElement.addEventListener('dragstart', (e) => {
+                e.target.classList.add('dragging');
+                e.dataTransfer.setData('text/plain', ingredientId);
+            });
+            
+            ingredientElement.addEventListener('dragend', (e) => {
+                e.target.classList.remove('dragging');
+            });
+            
+            ingredientsDiv.appendChild(ingredientElement);
+        });
+        
+        // 根据当前菜谱动态显示厨具
+        this.updateToolsDisplay();
+        
+        this.currentStep = 1;
+        this.completedSteps = [];
+        this.operationHistory = [];
+        this.stirFryOrder = [];
+        
+        this.updateRecipePanel();
+        
+        this.selectedTool = null;
+        document.querySelectorAll('.tool').forEach(tool => {
+            tool.classList.remove('selected');
+        });
+    }
+    
     resetGame() {
         this.currentScreen = 'start';
         this.purchasedItems = [];
@@ -2329,6 +2910,10 @@ class CookingGame {
         this.currentRecipe = null;
         this.requiredIngredients = [];
         this.recipes = {};
+        
+        // 重置顾客模式相关
+        this.currentCustomer = null;
+        this.customerRequirements = [];
         
         document.getElementById('score').textContent = this.score;
         
