@@ -37,7 +37,7 @@ class CookingGame {
             { name: '美食评论家', avatar: '🧑‍🍳' }
         ];
         
-        // 顾客要求类型（只保留有实际游戏逻辑的要求）
+        // 顾客要求类型（只保留有实际游戏逻辑的要求，且符合常识）
         this.requirementTypes = [
             {
                 type: 'exclude_ingredient',
@@ -45,9 +45,24 @@ class CookingGame {
                 generate: (recipe) => {
                     if (recipe.requiredIngredients.length <= 1) return null;
                     
-                    let availableIngredients = [...recipe.requiredIngredients];
+                    let availableIngredients = [];
                     
-                    for (let i = recipe.steps.length - 1; i >= 0; i--) {
+                    const lastStep = recipe.steps[recipe.steps.length - 1];
+                    let lastStepIngredients = [];
+                    if (lastStep.order && lastStep.order.length > 0) {
+                        lastStepIngredients = [...lastStep.order];
+                    } else if (lastStep.ingredients && lastStep.ingredients.length > 0) {
+                        lastStepIngredients = [...lastStep.ingredients];
+                    } else if (lastStep.actions && lastStep.actions.length > 0) {
+                        lastStepIngredients = lastStep.actions
+                            .filter(action => typeof action === 'string')
+                            .map(action => action.split('_').slice(1).join('_'))
+                            .filter(id => recipe.requiredIngredients.includes(id));
+                    }
+                    
+                    const mainIngredients = lastStepIngredients.length > 0 ? lastStepIngredients : recipe.requiredIngredients;
+                    
+                    for (let i = 0; i < recipe.steps.length - 1; i++) {
                         const step = recipe.steps[i];
                         let stepIngredients = [];
                         
@@ -62,13 +77,22 @@ class CookingGame {
                                 .filter(id => recipe.requiredIngredients.includes(id));
                         }
                         
-                        if (stepIngredients.length > 1) {
-                            availableIngredients = stepIngredients;
-                            break;
+                        const sideIngredients = stepIngredients.filter(id => !mainIngredients.slice(1).includes(id) && mainIngredients.indexOf(id) > 0);
+                        
+                        if (sideIngredients.length > 0) {
+                            availableIngredients = [...new Set([...availableIngredients, ...sideIngredients])];
                         }
                     }
                     
-                    if (availableIngredients.length <= 1) return null;
+                    if (availableIngredients.length === 0 && mainIngredients.length > 1) {
+                        availableIngredients = mainIngredients.slice(1);
+                    }
+                    
+                    if (availableIngredients.length === 0) {
+                        availableIngredients = recipe.requiredIngredients.slice(1);
+                    }
+                    
+                    if (availableIngredients.length === 0) return null;
                     
                     const randomIngredient = availableIngredients[Math.floor(Math.random() * availableIngredients.length)];
                     const ingredientName = this.getIngredientName(randomIngredient);
@@ -92,7 +116,61 @@ class CookingGame {
                     const toolsToConsider = recipe.requiredTools.filter(t => t !== 'sink' && t !== 'stove');
                     if (toolsToConsider.length === 0) return null;
                     
-                    const randomTool = toolsToConsider[Math.floor(Math.random() * toolsToConsider.length)];
+                    const stepToolCounts = {};
+                    for (const step of recipe.steps) {
+                        if (!stepToolCounts[step.tool]) {
+                            stepToolCounts[step.tool] = 0;
+                        }
+                        stepToolCounts[step.tool]++;
+                    }
+                    
+                    const toolsNotRequired = toolsToConsider.filter(t => {
+                        const toolStepCount = stepToolCounts[t] || 0;
+                        for (const step of recipe.steps) {
+                            if (step.tool === t) {
+                                if (step.ingredients && step.ingredients.length > 0) {
+                                    return true;
+                                }
+                                if (step.exclude) {
+                                    return true;
+                                }
+                            }
+                        }
+                        return toolStepCount === 0;
+                    });
+                    
+                    let availableTools = toolsNotRequired.length > 0 ? toolsNotRequired : toolsToConsider;
+                    
+                    availableTools = availableTools.filter(t => {
+                        let isOnlyToolForSomeStep = false;
+                        for (const step of recipe.steps) {
+                            if (step.tool === t) {
+                                const otherToolsCanDo = recipe.requiredTools.some(other => {
+                                    if (other === t) return false;
+                                    if (other === 'sink' || other === 'stove') return false;
+                                    
+                                    const otherToolAction = this.toolActions[other];
+                                    const thisToolAction = this.toolActions[t];
+                                    if (otherToolAction && thisToolAction) {
+                                        if (otherToolAction.toState === thisToolAction.toState) {
+                                            return true;
+                                        }
+                                    }
+                                    return false;
+                                });
+                                
+                                if (!otherToolsCanDo) {
+                                    isOnlyToolForSomeStep = true;
+                                    break;
+                                }
+                            }
+                        }
+                        return !isOnlyToolForSomeStep;
+                    });
+                    
+                    if (availableTools.length === 0) return null;
+                    
+                    const randomTool = availableTools[Math.floor(Math.random() * availableTools.length)];
                     const toolName = this.getToolName(randomTool);
                     
                     return {
@@ -115,7 +193,65 @@ class CookingGame {
                     const toolsToExclude = recipe.requiredTools.filter(t => t !== 'sink' && t !== 'stove');
                     if (toolsToExclude.length <= 1) return null;
                     
-                    const randomTool = toolsToExclude[Math.floor(Math.random() * toolsToExclude.length)];
+                    let availableTools = [];
+                    
+                    for (const tool of toolsToExclude) {
+                        let canExclude = true;
+                        
+                        for (const step of recipe.steps) {
+                            if (step.tool === tool) {
+                                let stepIngredients = [];
+                                
+                                if (step.ingredients && step.ingredients.length > 0) {
+                                    stepIngredients = [...step.ingredients];
+                                } else if (step.order && step.order.length > 0) {
+                                    stepIngredients = [...step.order];
+                                } else if (step.actions && step.actions.length > 0) {
+                                    stepIngredients = step.actions
+                                        .filter(action => typeof action === 'string')
+                                        .map(action => action.split('_').slice(1).join('_'))
+                                        .filter(id => recipe.requiredIngredients.includes(id));
+                                } else if (step.exclude) {
+                                    stepIngredients = recipe.requiredIngredients.filter(id => !step.exclude.includes(id));
+                                } else {
+                                    stepIngredients = [...recipe.requiredIngredients];
+                                }
+                                
+                                const mainIngredient = recipe.requiredIngredients[0];
+                                if (stepIngredients.includes(mainIngredient)) {
+                                    canExclude = false;
+                                    break;
+                                }
+                                
+                                const otherToolsCanHandle = recipe.requiredTools.some(other => {
+                                    if (other === tool) return false;
+                                    if (other === 'sink' || other === 'stove') return false;
+                                    
+                                    const otherToolAction = this.toolActions[other];
+                                    const thisToolAction = this.toolActions[tool];
+                                    if (otherToolAction && thisToolAction) {
+                                        if (otherToolAction.toState === thisToolAction.toState) {
+                                            return true;
+                                        }
+                                    }
+                                    return false;
+                                });
+                                
+                                if (!otherToolsCanHandle && stepIngredients.length > 0) {
+                                    canExclude = false;
+                                    break;
+                                }
+                            }
+                        }
+                        
+                        if (canExclude) {
+                            availableTools.push(tool);
+                        }
+                    }
+                    
+                    if (availableTools.length === 0) return null;
+                    
+                    const randomTool = availableTools[Math.floor(Math.random() * availableTools.length)];
                     const toolName = this.getToolName(randomTool);
                     
                     return {
